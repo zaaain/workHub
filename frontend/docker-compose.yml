@@ -1,0 +1,16 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Demo build: runs entirely on MSW mocks. For a real backend set
+        # VITE_USE_MOCKS=false and point VITE_API_BASE_URL at the API (see nginx.conf /api proxy).
+        VITE_APP_ENV: development
+        VITE_USE_MOCKS: 'true'
+        VITE_API_BASE_URL: /api
+        VITE_APP_VERSION: ${APP_VERSION:-0.1.0}
+    image: workhub-web:local
+    ports:
+      - '8080:8080'
+    restart: unless-stopped

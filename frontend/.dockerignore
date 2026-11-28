@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/playwright-report
+**/test-results
+**/.env
+**/.env.local
+**/.env.*.local
+.git
+.husky
+.github
+*.log
+.DS_Store
