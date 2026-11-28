@@ -13,8 +13,11 @@ export interface AuthState {
   user: UserDto | null;
   role: Role | null;
   permissions: Permission[];
-  /** Why the user was signed out, for a friendly message on the login page. */
-  reason: 'expired' | null;
+  /**
+   * Why there is no session: `logout` (user chose to, so no ?redirect= back), `expired`
+   * (refresh failed, so show a message and keep ?redirect=), or null (never signed in).
+   */
+  reason: 'expired' | 'logout' | null;
 }
 
 export const initialAuthState: AuthState = {
@@ -54,7 +57,11 @@ const authSlice = createSlice({
       .addCase(tokenRefreshed, (state, { payload }) => {
         state.accessToken = payload.accessToken;
       })
-      .addCase(loggedOut, () => ({ ...initialAuthState, status: 'unauthenticated' }))
+      .addCase(loggedOut, () => ({
+        ...initialAuthState,
+        status: 'unauthenticated',
+        reason: 'logout',
+      }))
       .addCase(sessionExpired, () => ({
         ...initialAuthState,
         status: 'unauthenticated',

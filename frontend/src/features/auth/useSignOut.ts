@@ -3,13 +3,12 @@ import { useCallback } from 'react';
 import { useLogoutMutation } from './authApi';
 
 /**
- * Sign out and land on a clean /login (no `redirect` back to the page you left).
- * The router is rebuilt from the new (anonymous) session, so we set the URL first.
+ * Sign out. `loggedOut` sets `reason: 'logout'`, so ProtectedRoute sends the user to a clean
+ * /login (no ?redirect= back to the page they left), deterministically, whichever router renders.
  */
 export function useSignOut() {
   const [logout] = useLogoutMutation();
   return useCallback(async () => {
-    window.history.replaceState(null, '', '/login');
     await logout()
       .unwrap()
       .catch(() => undefined);

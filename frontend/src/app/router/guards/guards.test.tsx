@@ -1,7 +1,9 @@
 import { screen } from '@testing-library/react';
 import { Route, Routes, MemoryRouter } from 'react-router';
 
+import { loggedOut } from '@features/auth/authSlice';
 import { Can } from '@features/auth/Can';
+import { sessionExpired } from '@shared/api/session';
 
 import { renderRoutes, renderWithStore, storeAs } from '../../../test/utils';
 import { GuestRoute } from './GuestRoute';
@@ -33,6 +35,21 @@ describe('ProtectedRoute', () => {
   it('shows the full-screen loader while checking', () => {
     renderRoutes(routes(), { at: '/app/hr', store: storeAs('checking') });
     expect(screen.getByTestId('full-screen-loader')).toBeInTheDocument();
+  });
+
+  it('goes to a clean /login after an explicit logout', () => {
+    const store = storeAs('hr@acme.test');
+    store.dispatch(loggedOut());
+    const { router } = renderRoutes(routes(), { at: '/app/hr', store });
+    expect(router.state.location.pathname).toBe('/login');
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('keeps ?redirect= when the session expired', () => {
+    const store = storeAs('hr@acme.test');
+    store.dispatch(sessionExpired());
+    const { router } = renderRoutes(routes(), { at: '/app/hr', store });
+    expect(router.state.location.search).toBe(`?redirect=${encodeURIComponent('/app/hr')}`);
   });
 
   it('renders content when authenticated', () => {

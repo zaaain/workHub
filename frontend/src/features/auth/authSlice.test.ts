@@ -55,7 +55,7 @@ describe('authSlice', () => {
   it('loggedOut clears everything', () => {
     const authed = authReducer(initialAuthState, sessionStarted(session));
     const state = authReducer(authed, loggedOut());
-    expect(state).toEqual({ ...initialAuthState, status: 'unauthenticated' });
+    expect(state).toEqual({ ...initialAuthState, status: 'unauthenticated', reason: 'logout' });
   });
 
   it('sessionExpired clears and records the reason', () => {
