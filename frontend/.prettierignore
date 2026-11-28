@@ -1,8 +1,7 @@
 node_modules
 dist
 coverage
-.turbo
 pnpm-lock.yaml
 playwright-report
 test-results
-frontend/public/mockServiceWorker.js
+public/mockServiceWorker.js

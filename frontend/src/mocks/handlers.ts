@@ -1,15 +1,14 @@
 import { delay, http, HttpResponse, type HttpResponseResolver } from 'msw';
 import { z } from 'zod';
 
+import { apiUrl } from '@shared/api/url';
 import {
   PLATFORM_ROLES,
   type AdminCompanyDto,
   type ApiErrorDto,
   type ApiResponse,
   type Role,
-} from '@workhub/shared';
-
-import { apiUrl } from '@shared/api/url';
+} from '@shared/types/contracts';
 
 import {
   companies,

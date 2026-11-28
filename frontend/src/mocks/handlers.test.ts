@@ -1,6 +1,5 @@
-import type { LoginResponseDto } from '@workhub/shared';
-
 import { apiUrl } from '@shared/api/url';
+import type { LoginResponseDto } from '@shared/types/contracts';
 
 import { MOCK_PASSWORD, refreshCookie, users } from './db';
 import { server } from './node';

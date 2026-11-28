@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import type { Permission } from '@workhub/shared';
+import type { Permission } from '@shared/types/contracts';
 
 import type { TenantState } from '../tenant/tenantSlice';
 import type { AuthState } from './authSlice';

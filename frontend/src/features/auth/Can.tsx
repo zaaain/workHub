@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import type { Permission } from '@workhub/shared';
+import type { Permission } from '@shared/types/contracts';
 
 import { useHasPermission } from './hooks';
 

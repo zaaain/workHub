@@ -1,4 +1,4 @@
-import type { LoginResponseDto, SessionDto } from '@workhub/shared';
+import type { LoginResponseDto, SessionDto } from '@shared/types/contracts';
 
 import { companies } from './companies';
 import { ROLE_PERMISSIONS, users, type MockUser } from './users';

@@ -1,6 +1,5 @@
-import type { AdminCompanyDto, ApiResponse } from '@workhub/shared';
-
 import { baseApi } from '@shared/api/baseApi';
+import type { AdminCompanyDto, ApiResponse } from '@shared/types/contracts';
 
 export const superAdminApi = baseApi.injectEndpoints({
   endpoints: (build) => ({

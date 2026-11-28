@@ -15,7 +15,7 @@ import tseslint from 'typescript-eslint';
 
 /**
  * Business modules. A module may import from shared/ and features/, never from a sibling module.
- * Keep in sync with MODULE_KEYS in @workhub/shared (shared/src/modules.ts).
+ * Keep in sync with SELLABLE_MODULE_KEYS in src/shared/types/contracts/modules.ts.
  */
 const MODULE_FOLDERS = ['team', 'hr', 'attendance', 'payroll', 'tasks', 'comms', 'accounting'];
 
@@ -68,7 +68,6 @@ function base({ tsconfigRootDir }) {
           {
             groups: ['builtin', 'external', 'internal', ['parent', 'sibling', 'index'], 'type'],
             pathGroups: [
-              { pattern: '@workhub/**', group: 'external', position: 'after' },
               {
                 pattern: '@{app,shared,features,modules,portals,mocks,i18n,tests}/**',
                 group: 'internal',
@@ -184,4 +183,9 @@ export default [
   }),
   // Tooling config files import plugins by their conventional default names.
   { files: ['*.config.{js,ts}'], rules: { 'import-x/no-named-as-default': 'off' } },
+  // Node-side tooling (configs, scripts) runs in Node, not the browser.
+  {
+    files: ['*.{js,cjs,mjs}', 'scripts/**/*.{js,mjs}'],
+    languageOptions: { globals: { ...globals.node } },
+  },
 ];

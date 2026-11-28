@@ -1,4 +1,4 @@
-import { portalForRole, type Role } from '@workhub/shared';
+import { portalForRole, type Role } from '@shared/types/contracts';
 
 export function homePathForRole(role: Role): string {
   return `/${portalForRole(role)}`;

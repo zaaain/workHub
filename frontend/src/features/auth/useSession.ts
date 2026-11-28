@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { Portal } from '@workhub/shared';
-
 import type { ShellBrand, ShellUser } from '@shared/components/layout/types';
+import type { Portal } from '@shared/types/contracts';
 
 import { useTenant } from '../tenant/hooks';
 import { useAuth } from './hooks';

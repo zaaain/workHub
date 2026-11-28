@@ -27,7 +27,24 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: { alias },
-    server: { port: 5173, strictPort: true },
+    server: {
+      port: 5173,
+      strictPort: true,
+      // With VITE_USE_MOCKS=false the dev server forwards API + Socket.IO traffic to the backend
+      // (a separate project), so the browser stays same-origin and no CORS is needed locally.
+      // With mocks on, MSW answers in the browser before requests reach this proxy.
+      proxy: {
+        '/api': {
+          target: process.env.DEV_API_PROXY_TARGET ?? 'http://localhost:3000',
+          changeOrigin: true,
+        },
+        '/socket.io': {
+          target: process.env.DEV_API_PROXY_TARGET ?? 'http://localhost:3000',
+          ws: true,
+          changeOrigin: true,
+        },
+      },
+    },
     preview: { port: 4173, strictPort: true },
     build: { sourcemap: true, target: 'es2022' },
   };

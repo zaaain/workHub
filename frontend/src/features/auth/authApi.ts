@@ -1,3 +1,4 @@
+import { baseApi } from '@shared/api/baseApi';
 import type {
   ForgotPasswordRequestDto,
   LoginRequestDto,
@@ -6,9 +7,7 @@ import type {
   OkResponseDto,
   RefreshResponseDto,
   ResetPasswordRequestDto,
-} from '@workhub/shared';
-
-import { baseApi } from '@shared/api/baseApi';
+} from '@shared/types/contracts';
 
 import { loggedOut, sessionStarted } from './authSlice';
 

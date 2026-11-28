@@ -1,11 +1,4 @@
 {
-  "frontend/**/*.{ts,tsx,js}": [
-    "pnpm --filter @workhub/frontend exec eslint --fix --no-warn-ignored --max-warnings=0",
-    "prettier --write"
-  ],
-  "shared/**/*.{ts,js}": [
-    "pnpm --filter @workhub/shared exec eslint --fix --no-warn-ignored --max-warnings=0",
-    "prettier --write"
-  ],
-  "*.{json,md,yml,yaml,css}": ["prettier --write"]
+  "*.{ts,tsx,js}": ["eslint --fix --no-warn-ignored --max-warnings=0", "prettier --write"],
+  "*.{json,md,yml,yaml,css,html}": ["prettier --write"]
 }

@@ -1,4 +1,4 @@
-import type { Permission, Role, UserDto } from '@workhub/shared';
+import type { Permission, Role, UserDto } from '@shared/types/contracts';
 
 export const MOCK_PASSWORD = 'Password@123';
 
@@ -9,8 +9,17 @@ export interface MockUser extends UserDto {
 }
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
-  SUPER_ADMIN: ['companies:read', 'companies:write', 'plans:read', 'plans:write', 'modules:manage'],
-  SUPPORT: ['companies:read', 'plans:read'],
+  SUPER_ADMIN: [
+    'companies:read',
+    'companies:write',
+    'plans:read',
+    'plans:write',
+    'modules:manage',
+    'billing:read',
+    'billing:write',
+    'audit:read',
+  ],
+  SUPPORT: ['companies:read', 'plans:read', 'billing:read', 'audit:read'],
   COMPANY_ADMIN: [
     'company:settings',
     'users:read',
@@ -19,10 +28,12 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'team:write',
     'hr:read',
     'hr:write',
+    'leave:approve',
     'attendance:read',
     'attendance:write',
     'payroll:read',
     'payroll:write',
+    'payroll:run',
     'tasks:read',
     'tasks:write',
     'comms:read',
@@ -36,12 +47,20 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'team:write',
     'hr:read',
     'hr:write',
+    'leave:approve',
     'attendance:read',
     'attendance:write',
     'payroll:read',
     'comms:read',
   ],
-  ACCOUNTANT: ['team:read', 'payroll:read', 'payroll:write', 'accounting:read', 'accounting:write'],
+  ACCOUNTANT: [
+    'team:read',
+    'payroll:read',
+    'payroll:write',
+    'payroll:run',
+    'accounting:read',
+    'accounting:write',
+  ],
   TEAM_LEAD: [
     'team:read',
     'attendance:read',
@@ -50,7 +69,14 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'comms:read',
     'comms:write',
   ],
-  EMPLOYEE: ['profile:self', 'attendance:self', 'payroll:self', 'tasks:read', 'comms:read'],
+  EMPLOYEE: [
+    'profile:self',
+    'attendance:self',
+    'payroll:self',
+    'leave:request',
+    'tasks:read',
+    'comms:read',
+  ],
 };
 
 export const users: MockUser[] = [

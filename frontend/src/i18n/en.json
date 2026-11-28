@@ -80,7 +80,11 @@
     "accounting": "Accounting",
     "profile": "My Profile",
     "settings": "Settings",
-    "devUi": "UI Kit"
+    "devUi": "UI Kit",
+    "core": "Core",
+    "leave": "Leave",
+    "payslips": "Payslips",
+    "chat": "Chat"
   },
   "dashboard": {
     "welcome": "Welcome back, {{name}}",
@@ -108,7 +112,8 @@
     "widgetTitle": "This section failed to load",
     "network": "Network error. Check your connection.",
     "server": "Server error. Please try again.",
-    "configTitle": "Invalid configuration"
+    "configTitle": "Invalid configuration",
+    "upgradeRequires": "Requires: {{modules}}."
   },
   "placeholder": {
     "title": "Coming soon",

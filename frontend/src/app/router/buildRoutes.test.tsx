@@ -57,14 +57,38 @@ describe('buildRoutes', () => {
     expect(flat.filter((r) => r.fullPath.startsWith('/admin'))).toEqual([
       { fullPath: '/admin', access: 'forbidden-portal', hasPage: false },
     ]);
+    // Employee pages come from the module manifests (attendance, tasks, hr->leave, payroll->payslips,
+    // comms->chat) plus core pages (dashboard, profile), sorted by nav order.
     expect(menu.map((m) => m.to)).toEqual([
       '/me',
       '/me/attendance',
       '/me/tasks',
-      '/me/payroll',
+      '/me/leave',
+      '/me/payslips',
+      '/me/chat',
       '/me/profile',
     ]);
     expect(byPath(flat, '/me/profile')).toMatchObject({ access: 'allowed', hasPage: true });
+  });
+
+  it('module dependencies: payroll switched on without attendance stays locked', () => {
+    // Beta has payroll enabled but not attendance (payroll needs team + attendance).
+    expect(sessionFor('admin@beta.test').company?.enabledModules).toContain('payroll');
+    const { routes, menu } = build('admin@beta.test');
+    expect(byPath(flatten(routes), '/app/payroll')?.access).toBe('upgrade');
+    expect(menu.map((m) => m.to)).not.toContain('/app/payroll');
+  });
+
+  it('core is always active, even when not listed', () => {
+    const page = () => Promise.resolve({ default: () => null });
+    const { routes } = buildRoutes(
+      null,
+      'COMPANY_ADMIN',
+      [],
+      [],
+      [{ path: 'core-page', portal: 'app', module: 'core', lazy: page }],
+    );
+    expect(byPath(flatten(routes), '/app/core-page')?.access).toBe('allowed');
   });
 
   it('company with fewer modules: disabled modules become Upgrade stubs and leave the menu', () => {

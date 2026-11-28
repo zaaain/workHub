@@ -1,6 +1,5 @@
-import type { LoginResponseDto } from '@workhub/shared';
-
 import { sessionExpired, tokenRefreshed } from '@shared/api/session';
+import type { LoginResponseDto } from '@shared/types/contracts';
 
 import { tenantReducer } from '../tenant/tenantSlice';
 import {

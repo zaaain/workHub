@@ -14,41 +14,12 @@ permissions:
 
 env:
   HUSKY: 0
-  TURBO_TELEMETRY_DISABLED: 1
 
 jobs:
-  # Decide which apps changed. shared/ affects both apps.
-  changes:
+  quality:
+    name: Lint · Typecheck · Test · Build
     runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    outputs:
-      frontend: ${{ steps.filter.outputs.frontend }}
-      backend: ${{ steps.filter.outputs.backend }}
-      shared: ${{ steps.filter.outputs.shared }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            shared: &shared
-              - 'shared/**'
-              - 'pnpm-lock.yaml'
-              - 'package.json'
-              - '.github/workflows/ci.yml'
-            frontend:
-              - *shared
-              - 'frontend/**'
-            backend:
-              - *shared
-              - 'backend/**'
-
-  repo:
-    name: Repo · format + shared contracts
-    needs: changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -58,45 +29,35 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
-      - run: pnpm --filter @workhub/shared lint
-      - run: pnpm --filter @workhub/shared typecheck
-
-  frontend:
-    name: Frontend · lint, typecheck, test, build
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter @workhub/frontend...
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+      - run: pnpm test # creates .env.test from .env.example
+      - name: Build (production config)
+        run: pnpm build
+        env:
+          # Env files are not committed; CI passes the (public, non-secret) build config.
+          VITE_APP_NAME: WorkHub
+          VITE_APP_ENV: production
+          VITE_APP_VERSION: ${{ github.sha }}
+          VITE_API_BASE_URL: /api/v1
+          VITE_SOCKET_URL: /
+          VITE_API_TIMEOUT_MS: '15000'
+          VITE_USE_MOCKS: 'false'
+          VITE_TENANT_MODE: subdomain
+          VITE_ROOT_DOMAIN: workhub.app
+          VITE_DEFAULT_LOCALE: en
+          VITE_ENABLE_DEVTOOLS: 'false'
+          VITE_SENTRY_DSN: ''
       - uses: actions/upload-artifact@v4
         with:
-          name: frontend-dist
-          path: frontend/dist
+          name: dist
+          path: dist
           retention-days: 7
 
-  frontend-e2e:
-    name: Frontend · e2e (Playwright)
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+  e2e:
+    name: E2E (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -104,20 +65,18 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter @workhub/frontend...
+      - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: frontend-playwright-report
-          path: frontend/playwright-report
+          name: playwright-report
+          path: playwright-report
           retention-days: 7
 
-  frontend-docker:
-    name: Frontend · Docker image
-    needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+  docker:
+    name: Docker image
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -126,31 +85,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
-          file: frontend/Dockerfile
           push: false
           tags: workhub-frontend:ci
-          cache-from: type=gha,scope=frontend
-          cache-to: type=gha,scope=frontend,mode=max
-
-  backend:
-    name: Backend · lint, typecheck, test, build
-    needs: changes
-    # The backend is not scaffolded yet; this job activates once backend/package.json exists.
-    if: needs.changes.outputs.backend == 'true' && hashFiles('backend/package.json') != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter @workhub/backend...
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

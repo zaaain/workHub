@@ -1,9 +1,15 @@
 import { Building2, KeyRound, LayoutGrid, ListTree, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import type { ModuleKey, Permission, Role, UserDto } from '@workhub/shared';
-
 import { ModuleErrorBoundary } from '@shared/errors/ModuleErrorBoundary';
+import {
+  isModuleActive,
+  missingModuleDependencies,
+  type ModuleKey,
+  type Permission,
+  type Role,
+  type UserDto,
+} from '@shared/types/contracts';
 import type { NavItem } from '@shared/types/routes';
 import { Avatar } from '@shared/ui/avatar';
 import { Badge } from '@shared/ui/badge';
@@ -88,11 +94,22 @@ export function DashboardSummary({
             {enabledModules.length === 0 ? (
               <span className="text-sm text-muted-foreground">{t('dashboard.noModules')}</span>
             ) : (
-              enabledModules.map((m) => (
-                <Badge key={m} variant="success">
-                  {t(`nav.${m}`)}
-                </Badge>
-              ))
+              enabledModules.map((m) => {
+                const active = isModuleActive(m, enabledModules);
+                const needs = missingModuleDependencies(m, enabledModules)
+                  .map((d) => t(`nav.${d}`))
+                  .join(', ');
+                return (
+                  <Badge
+                    key={m}
+                    variant={active ? 'success' : 'warning'}
+                    title={active ? undefined : t('errors.upgradeRequires', { modules: needs })}
+                    data-active={active}
+                  >
+                    {t(`nav.${m}`)}
+                  </Badge>
+                );
+              })
             )}
           </CardContent>
         </Card>

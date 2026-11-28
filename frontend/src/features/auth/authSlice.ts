@@ -1,8 +1,7 @@
 import { createAction, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { LoginResponseDto, Permission, Role, UserDto } from '@workhub/shared';
-
 import { sessionExpired, tokenRefreshed } from '@shared/api/session';
+import type { LoginResponseDto, Permission, Role, UserDto } from '@shared/types/contracts';
 
 export type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated';
 

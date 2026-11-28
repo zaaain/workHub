@@ -1,6 +1,9 @@
 import { Outlet, type RouteObject } from 'react-router';
 
+import { NotFoundPage } from '@shared/errors/NotFoundPage';
+import { RouteErrorPage } from '@shared/errors/RouteErrorPage';
 import {
+  isModuleActive,
   PORTAL_ROLES,
   portalForRole,
   type ModuleKey,
@@ -8,10 +11,7 @@ import {
   type Portal,
   type Role,
   type UserDto,
-} from '@workhub/shared';
-
-import { NotFoundPage } from '@shared/errors/NotFoundPage';
-import { RouteErrorPage } from '@shared/errors/RouteErrorPage';
+} from '@shared/types/contracts';
 import type { NavItem, NavLabelKey, RouteManifest } from '@shared/types/routes';
 
 import { ModuleGuard } from './guards/ModuleGuard';
@@ -52,7 +52,7 @@ function joinPath(base: string, path: string): string {
 export function evaluateAccess(entry: RouteManifest, ctx: AccessContext): EntryAccess {
   // Role first, so a forbidden user doesn't learn which modules the company pays for.
   if (entry.roles && (!ctx.role || !entry.roles.includes(ctx.role))) return 'forbidden-role';
-  if (entry.module && !ctx.enabledModules.includes(entry.module)) return 'upgrade';
+  if (entry.module && !isModuleActive(entry.module, ctx.enabledModules)) return 'upgrade';
   if (entry.permission && !ctx.permissions.includes(entry.permission))
     return 'forbidden-permission';
   return 'allowed';

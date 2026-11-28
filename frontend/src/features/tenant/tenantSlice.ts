@@ -1,8 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-import type { BrandingDto, CompanyDto, ModuleKey } from '@workhub/shared';
-
 import { sessionExpired } from '@shared/api/session';
+import type { BrandingDto, CompanyDto, ModuleKey } from '@shared/types/contracts';
 
 import { loggedOut, sessionStarted } from '../auth/authSlice';
 

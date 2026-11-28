@@ -1,9 +1,8 @@
-import type { Portal } from '@workhub/shared';
-
 import { moduleRoutes } from '@modules/index';
 import { companyRoutes } from '@portals/company/routes';
 import { employeeRoutes } from '@portals/employee/routes';
 import { superAdminRoutes } from '@portals/super-admin/routes';
+import type { Portal } from '@shared/types/contracts';
 import type { RouteManifest } from '@shared/types/routes';
 
 export type LazyLayout = () => Promise<{ default: React.ComponentType }>;

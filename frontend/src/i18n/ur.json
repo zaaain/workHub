@@ -80,7 +80,11 @@
     "accounting": "اکاؤنٹنگ",
     "profile": "میری پروفائل",
     "settings": "ترتیبات",
-    "devUi": "UI کٹ"
+    "devUi": "UI کٹ",
+    "core": "بنیادی",
+    "leave": "چھٹی",
+    "payslips": "تنخواہ کی پرچیاں",
+    "chat": "چیٹ"
   },
   "dashboard": {
     "welcome": "خوش آمدید، {{name}}",
@@ -108,7 +112,8 @@
     "widgetTitle": "یہ حصہ لوڈ نہیں ہو سکا",
     "network": "نیٹ ورک کی خرابی۔ اپنا کنکشن چیک کریں۔",
     "server": "سرور کی خرابی۔ دوبارہ کوشش کریں۔",
-    "configTitle": "غلط کنفیگریشن"
+    "configTitle": "غلط کنفیگریشن",
+    "upgradeRequires": "ضروری ماڈیولز: {{modules}}۔"
   },
   "placeholder": {
     "title": "جلد آ رہا ہے",

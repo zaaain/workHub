@@ -12,19 +12,20 @@ Business modules (sold separately, toggled per company): Team Members, HR, Atten
 
 Status: **Phase 0 + 1** (foundation, auth, routing, guards, layouts, error handling), running on mock data (MSW). No business modules are built yet.
 
-> This is an independent app. It talks to the backend **only over HTTP** (`VITE_API_BASE_URL`) and never imports `../backend`. The only shared code is the `@workhub/shared` package (`../shared`: types and API contracts), and the MSW mocks implement exactly those contracts. See the [root README](../README.md) for the repo layout.
+> This is an **independent project with its own git repository**. The backend (`../backend`, NestJS) is another, separate project. The two never import each other's code; they talk only over HTTP (REST under `/api/v1`, Socket.IO for real-time). The API types live in `src/shared/types/contracts/` and are kept identical to `backend/src/common/contracts/`. The MSW mocks implement exactly those contracts. Read `CLAUDE.md` for the working rules.
 
 ---
 
 ## Quick start
 
-Prerequisites: **Node 24** (see `../.nvmrc`; ≥ 22.12 works) and **pnpm 12** via Corepack. Install from the repo root (pnpm workspace).
+Prerequisites: **Node 24** (see `.nvmrc`; ≥ 22.12 works) and **pnpm 12** via Corepack.
 
 ```bash
+cd frontend
 corepack enable                       # provides the pinned pnpm version
-pnpm install                          # at the repo root
-cp frontend/.env.example frontend/.env.local
-pnpm dev:frontend                     # http://localhost:5173
+pnpm install
+cp .env.example .env.local
+pnpm dev                              # http://localhost:5173
 ```
 
 Sign in with any demo account; every password is **`Password@123`**. The login page also has one-click demo buttons outside production.
@@ -46,7 +47,7 @@ The UI kit lives at **`/dev/ui`** (only when `VITE_APP_ENV=local`).
 
 ## Scripts
 
-Run inside `frontend/` (`pnpm <script>`) or from the root with `pnpm --filter @workhub/frontend <script>`:
+Run with `pnpm <script>`:
 
 | Script        | What it does                                                             |
 | ------------- | ------------------------------------------------------------------------ |
@@ -61,11 +62,11 @@ Run inside `frontend/` (`pnpm <script>`) or from the root with `pnpm --filter @w
 
 To run e2e against an already-running build (for example the Docker image), use `E2E_BASE_URL=http://localhost:8080 pnpm e2e`.
 
-Docker (a demo build on mocks, served by Nginx with an SPA fallback). The build context is the **repo root**, because the image needs `shared/`:
+Docker (a demo build on mocks, served by Nginx with an SPA fallback):
 
 ```bash
-docker build -f frontend/Dockerfile -t workhub-frontend .     # or: pnpm docker:frontend
-docker compose up --build frontend                            # http://localhost:8080
+pnpm docker:build                     # docker build -t workhub-frontend:local .
+docker compose up --build             # http://localhost:8080
 ```
 
 ---
@@ -100,7 +101,8 @@ frontend/
 ├── tsconfig*.json       base, app and tooling configs
 ├── vite.config.ts / vitest.config.ts / playwright.config.ts
 ├── Dockerfile + nginx.conf
-└── .env.example / .env.test / .env.production
+├── scripts/ensure-env.mjs   creates .env.test from .env.example for tests
+└── .env.example         the only committed env file
 ```
 
 Unit tests sit next to the code (`*.test.ts(x)`); shared test helpers live in `tests/unit`.
@@ -121,7 +123,7 @@ styles/       globals.css (design tokens)
 
 Path aliases: `@app`, `@shared`, `@features`, `@modules`, `@portals` (+ `@mocks`, `@i18n`, `@tests`).
 
-> Naming: `@shared/*` is the frontend's own `src/shared` layer (UI kit, API client, hooks). The repo-level contracts package is imported as `@workhub/shared`.
+> API contracts (types shared with the backend by copy) live in `src/shared/types/contracts/` and are imported as `@shared/types/contracts`.
 
 ### Folder rules (enforced by ESLint `import-x/no-restricted-paths`)
 
@@ -227,8 +229,8 @@ Every `VITE_*` value is **public** (inlined into the bundle), so never put secre
 Env files in `frontend/`:
 
 - `.env.example`: the template to copy to `.env.local` (`.env.local` is git-ignored).
-- `.env.test`: used by Vitest and e2e, with mocks on.
-- `.env.production`: production defaults for `vite build`, with mocks off. Docker build args override any of these.
+- `.env.test`: used by Vitest and e2e. It is created from `.env.example` automatically (`pretest`/`pree2e`) and git-ignored.
+- Production builds get their values from real environment variables: Docker build args, or the CI workflow's `env:`. `.env.production` is git-ignored, and an invalid or missing config fails the build.
 
 ---
 
@@ -237,7 +239,7 @@ Env files in `frontend/`:
 - **Pre-commit:** `lint-staged` runs ESLint `--fix` and Prettier on staged files.
 - **Commit message:** `commitlint` enforces Conventional Commits, e.g. `feat(auth): …`, `fix(router): …`.
 - **Pre-push:** `pnpm typecheck && pnpm test`.
-- **CI** (`../.github/workflows/ci.yml`): the `frontend`, `frontend-e2e` and `frontend-docker` jobs run when `frontend/` or `shared/` changes. They run lint → typecheck → test → build, then Playwright (report uploaded as an artifact), then the Docker image build.
+- **CI** (`.github/workflows/ci.yml`): format check → lint → typecheck → test → build (production env); Playwright e2e (report uploaded as an artifact); Docker image build.
 
 What the tests cover:
 
@@ -250,7 +252,9 @@ What the tests cover:
 
 Example: building the **HR** module.
 
-1. **Pages** go in `frontend/src/modules/hr/pages/…`. Each page has a `default` export.
+Each module folder already has its skeleton: `api/ components/ pages/ hooks/ mocks/ schemas/ types/ permissions.ts routes.ts index.ts`. Its routes currently point at a placeholder page.
+
+1. **Pages** go in `src/modules/hr/pages/…`. Each page has a `default` export.
 2. **Routes:** declare them in `modules/hr/routes.ts`. Each entry names its `portal`, and a module can contribute pages to several portals:
 
    ```ts
@@ -278,17 +282,17 @@ Example: building the **HR** module.
    ];
    ```
 
-3. **Remove the placeholder** for that module from `portals/company/routes.ts` (`MODULE_NAV`), so the path is declared only once.
+3. **Swap the placeholder:** in `modules/hr/routes.ts`, replace `lazy: placeholder` with the real page imports. Module availability (including dependencies like payroll → team + attendance) is enforced automatically by `buildRoutes` and `ModuleGuard`.
 4. **API:** use `baseApi.injectEndpoints` in `modules/hr/api.ts`, and register any new cache tags in `shared/api/baseApi.ts` (`tagTypes`).
-5. **Mocks:** add handlers in `src/mocks/handlers.ts` (or a `mocks/hr.ts` spread into it). Responses must match the `@workhub/shared` DTOs, because the backend implements the same contract.
+5. **Mocks:** add handlers in `src/mocks/handlers.ts` (or a `mocks/hr.ts` spread into it). Responses must match the contract DTOs, because the backend implements the same contract.
 6. **i18n:** add keys to `i18n/en.json` and `i18n/ur.json`.
-7. **Permissions:** add new permission strings to `shared/src/permissions.ts`. Add new endpoints to `shared/src/dto.ts` and `shared/src/api.ts` first, then type the mock with `satisfies ApiResponse<'GET /path'>`.
+7. **Permissions and endpoints:** add new permission strings to `src/shared/types/contracts/permissions.ts` and to the module's `permissions.ts`. Add new endpoints to `contracts/dto.ts` + `contracts/api.ts` first, then type the mock with `satisfies ApiResponse<'GET /path'>`. Make the same contract change in the backend and bump `CONTRACTS_VERSION`.
 8. **Shared code:** a module must never import from another module (ESLint blocks it). Move shared code to `shared/` or `features/`.
 9. **Tests:** add a case to `app/router/buildRoutes.test.tsx` for the new access rules, plus unit tests next to the pages.
 
 A **brand-new module key** additionally needs:
 
-- `MODULE_KEYS` in `shared/src/modules.ts`
+- `MODULE_KEYS` / `SELLABLE_MODULE_KEYS` / `MODULE_DEPENDENCIES` in `src/shared/types/contracts/modules.ts` (and the same file in the backend)
 - `MODULE_FOLDERS` in `frontend/eslint.config.js`
 - a `modules/<key>/` folder (`routes.ts` + `index.ts`) registered in `modules/index.ts`
 - a `nav.<key>` label in both locale files

@@ -1,8 +1,7 @@
 import { fetchBaseQuery, type BaseQueryFn, type FetchArgs } from '@reduxjs/toolkit/query';
 
-import type { RefreshResponseDto } from '@workhub/shared';
-
 import { env } from '@shared/config/env';
+import type { RefreshResponseDto } from '@shared/types/contracts';
 
 import { normalizeError, type ApiError } from './errors';
 import { sessionExpired, tokenRefreshed, type SessionAwareState } from './session';
