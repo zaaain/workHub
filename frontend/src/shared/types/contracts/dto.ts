@@ -5,9 +5,9 @@
  * Long term the backend publishes an OpenAPI spec and the frontend generates these types from it.
  */
 
-import type { ModuleKey } from './modules';
-import type { Permission } from './permissions';
-import type { Role } from './roles';
+import type { ModuleKey } from './modules.js';
+import type { Permission } from './permissions.js';
+import type { Role } from './roles.js';
 
 export interface UserDto {
   id: string;

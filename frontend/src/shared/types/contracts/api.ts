@@ -15,7 +15,7 @@ import type {
   OkResponseDto,
   RefreshResponseDto,
   ResetPasswordRequestDto,
-} from './dto';
+} from './dto.js';
 
 /**
  * HTTP contract: method + path -> request/response DTO. Paths are relative to API_PREFIX (/api/v1).

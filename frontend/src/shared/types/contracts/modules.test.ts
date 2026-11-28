@@ -4,7 +4,7 @@ import {
   MODULE_KEYS,
   missingModuleDependencies,
   SELLABLE_MODULE_KEYS,
-} from './modules';
+} from './modules.js';
 
 describe('module contracts', () => {
   it('core is always active and never sold', () => {
