@@ -1,10 +1,10 @@
 import { render, type RenderResult } from '@testing-library/react';
 import { type ReactElement } from 'react';
-import { Provider } from 'react-redux';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 
 import type { LoginResponseDto } from '@workhub/shared-types';
 
+import { AppProviders } from '@app/providers/AppProviders';
 import { makeStore, type AppStore } from '@app/store';
 import { bootstrapFailed, sessionStarted } from '@features/auth/authSlice';
 import { findUserByEmail, loginResponseFor } from '@mocks/db';
@@ -29,9 +29,9 @@ export function renderRoutes(
 ): RenderResult & { router: ReturnType<typeof createMemoryRouter>; store: AppStore } {
   const router = createMemoryRouter(routes, { initialEntries: [at] });
   const utils = render(
-    <Provider store={store}>
+    <AppProviders store={store}>
       <RouterProvider router={router} />
-    </Provider>,
+    </AppProviders>,
   );
   return { ...utils, router, store };
 }
@@ -40,5 +40,5 @@ export function renderWithStore(
   ui: ReactElement,
   store: AppStore = storeAs('anonymous'),
 ): RenderResult & { store: AppStore } {
-  return { ...render(<Provider store={store}>{ui}</Provider>), store };
+  return { ...render(<AppProviders store={store}>{ui}</AppProviders>), store };
 }
