@@ -1,0 +1,164 @@
+# CLAUDE.md — WorkHub frontend
+
+Guidance for Claude Code sessions opened in this folder. Follow it; if something here conflicts with
+the code, say so instead of silently diverging. Deeper detail is in README.md.
+
+## Product
+
+**WorkHub** (working name) is a multi-tenant SaaS for running a company internally, sold to many companies. The first target market is call centres. Each company has its own branding (logo, primary colour) and sees **only its own data**.
+
+### Modules (switched on per company)
+
+| Key          | Name              | Depends on       |
+| ------------ | ----------------- | ---------------- |
+| `core`       | Core (always on)  | —                |
+| `team`       | Team Members      | —                |
+| `hr`         | HR (incl. leave)  | team             |
+| `attendance` | Attendance        | team             |
+| `payroll`    | Payroll           | team, attendance |
+| `tasks`      | Task Board        | team             |
+| `comms`      | Communication Hub | team             |
+| `accounting` | Accounting        | —                |
+
+A module is usable only when it **and all of its dependencies** are enabled (`isModuleActive` in the contracts).
+
+### Portals and roles (one frontend, three portals)
+
+| Portal   | Roles                                                    | Purpose                                                   |
+| -------- | -------------------------------------------------------- | --------------------------------------------------------- |
+| `/admin` | `SUPER_ADMIN`, `SUPPORT`                                 | register companies, plans, enable modules, billing, audit |
+| `/app`   | `COMPANY_ADMIN`, `HR_MANAGER`, `ACCOUNTANT`, `TEAM_LEAD` | run the company                                           |
+| `/me`    | `EMPLOYEE`                                               | check-in, payslips, leave, tasks, chat                    |
+
+The UI is fully responsive:
+
+- **Mobile** (< 640px): bottom nav + drawer
+- **Tablet** (640–1023px): icon sidebar
+- **Desktop** (≥ 1024px): full sidebar
+
+### Auth contract (both projects follow it exactly)
+
+- `POST /api/v1/auth/login` returns `{ accessToken, user: { id, name, email, avatarUrl? }, role, permissions: string[], company?: { id, name, slug, branding: { logoUrl, primaryColor }, enabledModules: string[] } }`
+- `POST /api/v1/auth/refresh` uses the refresh token from an httpOnly cookie and returns `{ accessToken }`.
+- `GET /api/v1/auth/me` returns the same session shape without `accessToken`.
+- `POST /api/v1/auth/logout` returns 204 and clears the cookie.
+- **Access token:** JWT, 15 minutes, sent as `Authorization: Bearer …`. Requests also carry `X-Tenant-Id` (the company id).
+- **Refresh token:** 7 days, httpOnly + secure cookie.
+- **Permissions** are strings in the form `resource:action`, e.g. `payroll:run`.
+- **Errors** always have the shape `{ status, code, message, fields? }` (`fields` is present on 422).
+
+### Roadmap
+
+- **Phase 0:** foundation.
+- **Phase 1:** auth + app shell.
+- **Phase 2:** Super Admin portal.
+- **Phase 3:** people modules (team, hr, attendance, leave, employee portal).
+- **Phase 4:** operations modules (payroll, tasks, comms, dashboards).
+- **Phase 5:** accounting, real API everywhere, security + load testing, pilot launch.
+
+The frontend runs ahead on MSW mock data, and the backend follows one module behind. Each module switches from mocks to the real API when its backend is ready.
+
+## Project layout and the "separate projects" rule
+
+```
+company/              plain container folder: no git, no package.json, no tooling
+├── frontend/         React app        — its OWN git repo
+└── backend/          NestJS API       — its OWN git repo
+```
+
+- Frontend and backend are **separate projects**. Each has its own git repo, remote, package.json, lockfile, node_modules, tsconfig, ESLint/Prettier, Husky hooks, CI workflow, Dockerfile, env files, README and CLAUDE.md.
+- They **never import each other's code**. They communicate only over HTTP: REST under `/api/v1`, and Socket.IO for real-time.
+- **API contracts are duplicated on purpose:** `frontend/src/shared/types/contracts/` ⇄ `backend/src/common/contracts/`.
+  - Keep them **identical**. Change both in the same piece of work, bump `CONTRACTS_VERSION`, and run `pnpm contracts:check` (it diffs against the sibling project when present).
+  - Long term the backend publishes an OpenAPI spec and the frontend generates these types from it.
+- Never create files in `company/` itself. Work inside one project.
+
+## This project: frontend
+
+**Stack:**
+
+- React 18.3, TypeScript (strict + `noUncheckedIndexedAccess`, no `any`), Vite 8
+- Styling: Tailwind 4 with CSS-variable tokens (dark mode, per-company `--primary`, logical properties for RTL); shadcn/ui on Radix + lucide-react
+- State and data: Redux Toolkit + RTK Query (one `baseApi`, `injectEndpoints`); React Router 7 (data router, lazy routes, `errorElement`)
+- Mocks: MSW 3 (`VITE_USE_MOCKS`)
+- Forms and tables: React Hook Form + Zod 4; TanStack Table 9
+- i18n: i18next (en/ur, RTL)
+- Testing: Vitest 5 + Testing Library; Playwright
+- Tooling: ESLint 9 + Prettier; Husky + lint-staged + commitlint; Docker (Nginx); GitHub Actions
+
+**Why some versions are older:** React Router stays on 7 because v8 needs React 19. TypeScript stays on 6.0 because typescript-eslint doesn't support 7. ESLint stays on 9 because jsx-a11y doesn't support 10.
+
+### Structure (`src/`)
+
+```
+app/         composition root: store/, router/ (buildRoutes, guards/), providers/, App.tsx
+portals/     super-admin/, company/, employee/  → layout/, pages/, routes.ts (core-owned pages)
+modules/     one folder per sellable module: api/ components/ pages/ hooks/ mocks/ schemas/ types/
+             permissions.ts routes.ts index.ts   (registered in modules/index.ts)
+features/    auth/, tenant/, notifications/  (cross-portal capabilities)
+shared/      ui/ components/{layout,data-table,feedback}/ errors/ api/ hooks/ lib/ config/
+             types/ (routes.ts + contracts/ = API contracts shared with the backend by copy)
+mocks/       MSW: browser.ts, node.ts, handlers.ts, db/
+i18n/        en.json, ur.json      styles/globals.css (tokens)     dev/ (/dev/ui, local only)
+tests/       unit/ (setup + helpers, alias @tests) and e2e/ (Playwright)
+```
+
+Aliases: `@app @shared @features @modules @portals @mocks @i18n @tests`.
+
+### Coding rules
+
+1. **Layers** (enforced by ESLint): `app → portals → modules → features → shared`.
+   - `shared/` imports nothing above it.
+   - A module may import `shared/` and `features/` only, **never another module**.
+   - Nothing may import from `../backend`.
+2. **Routes come from manifests** (`{ path, portal, module?, roles?, permission?, lazy, nav? }`) in `modules/*/routes.ts` and `portals/*/routes.ts`. `buildRoutes(user, role, permissions, enabledModules)` builds the router **and** the menu from them.
+   - A disallowed route never loads its page code; its path resolves only to the guard that denies it.
+   - Guards: `GuestRoute`, `ProtectedRoute` (→ `/login?redirect=`), `RoleGuard` (403), `ModuleGuard` (Upgrade; honours module dependencies), `PermissionGuard` / `<Can permission="…">`.
+3. **Auth:**
+   - The access token lives **only in Redux memory**, never in localStorage or sessionStorage.
+   - On start: `/auth/refresh` then `/auth/me`, with a full-screen loader while `status === 'checking'`.
+   - `baseQuery` adds `Authorization` and `X-Tenant-Id`, runs a single-flight refresh on 401, retries once, logs out on failure, and normalises errors to `ApiError`.
+4. **API:** add endpoints with `baseApi.injectEndpoints` in the module's `api/`.
+   - Types come from `@shared/types/contracts`. Add the endpoint to `contracts/api.ts` and `contracts/dto.ts` first, mirrored in the backend.
+   - Every mock response must be typed with `satisfies ApiResponse<'METHOD /path'>`.
+5. **Mocks:** MSW handlers simulate delay and 401/403/422/500. Seed data lives in `mocks/db/`. Mocks must follow the contracts exactly.
+6. **UI:**
+   - Use the semantic tokens (`bg-primary`, `text-muted-foreground`, …), never raw colours.
+   - Use logical properties (`ms-/me-/ps-/pe-/start-/end-`) so RTL works.
+   - Build mobile-first, and handle loading, empty and error states.
+   - All user-facing text goes through i18n (en + ur).
+7. **Errors:** `AppErrorBoundary` wraps the app, `RouteErrorPage` is every portal's `errorElement`, and `ModuleErrorBoundary` wraps widgets. Log through `shared/lib/logger` (Sentry-ready).
+8. **Env:**
+   - Every `VITE_*` value is public; never put secrets in one.
+   - The env is validated with Zod at build time and at startup (fail fast).
+   - Only `.env.example` is committed.
+9. **Tests:**
+   - Unit tests sit next to the code (`*.test.ts(x)`).
+   - Change routing or guards → update `buildRoutes.test.tsx` / `guards.test.tsx`.
+   - User-visible flows → add a Playwright test.
+10. **Commits:** Conventional Commits, e.g. `feat(hr): …`, `fix(router): …`. Hooks: pre-commit runs lint-staged, commit-msg runs commitlint, pre-push runs typecheck + tests.
+11. **Dependencies:** pin exact versions. pnpm 12 rejects packages published less than ~24h ago (`MINIMUM_RELEASE_AGE_VIOLATION`); pin the previous release and don't relax the policy.
+
+### Commands
+
+```bash
+pnpm install
+cp .env.example .env.local
+pnpm dev               # http://localhost:5173 (mocks on; password for demo users: Password@123)
+pnpm lint              # ESLint, zero warnings
+pnpm typecheck
+pnpm test              # Vitest (creates .env.test from .env.example if missing)
+pnpm build             # needs a valid env (.env.local or VITE_* env vars)
+pnpm e2e               # Playwright against a production build with mocks (pnpm e2e:install first time)
+pnpm format            # Prettier
+pnpm docker:build      # Nginx image; docker compose up --build → http://localhost:8080
+pnpm contracts:check   # diff contracts with ../backend/src/common/contracts
+```
+
+Demo accounts:
+
+- `superadmin@workhub.test`, `support@workhub.test`
+- Acme company: `admin@acme.test`, `hr@acme.test`, `accounts@acme.test`, `lead@acme.test`, `employee@acme.test`
+- Beta company: `admin@beta.test` (core, team, tasks, plus payroll that is locked because attendance is off)
+
+To work against the real backend: set `VITE_USE_MOCKS=false`. The Vite dev server proxies `/api` and `/socket.io` to `DEV_API_PROXY_TARGET` (default `http://localhost:3000`).
