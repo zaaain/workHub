@@ -2,11 +2,11 @@ import { render, type RenderResult } from '@testing-library/react';
 import { type ReactElement } from 'react';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 
-import { AppProviders } from '@app/providers/AppProviders';
-import { makeStore, type AppStore } from '@app/store';
-import { bootstrapFailed, sessionStarted } from '@features/auth/authSlice';
-import { findUserByEmail, loginResponseFor } from '@mocks/db';
-import type { LoginResponseDto } from '@shared/types/contracts';
+import { findUserByEmail, loginResponseFor } from '@/mocks/db';
+import { AppProviders } from '@/providers/AppProviders';
+import { bootstrapFailed, sessionStarted } from '@/redux/containers/auth/authSlice';
+import { makeStore, type AppStore } from '@/redux/store';
+import type { LoginResponseDto } from '@/types/contracts';
 
 export function sessionFor(email: string): LoginResponseDto {
   const user = findUserByEmail(email);

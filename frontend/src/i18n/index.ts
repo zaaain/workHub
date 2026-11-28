@@ -1,8 +1,8 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-import { env } from '@shared/config/env';
-import { prefs } from '@shared/lib/storage';
+import { env } from '@/config/env';
+import { prefs } from '@/utils/storage';
 
 import en from './en.json';
 import ur from './ur.json';

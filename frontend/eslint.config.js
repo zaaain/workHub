@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Frontend ESLint config (flat). Includes the layer/module boundary rules documented in README.md.
+ * Frontend ESLint config (flat). Includes the folder boundary rules documented in CLAUDE.md.
  */
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
@@ -12,12 +12,6 @@ import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-
-/**
- * Business modules. A module may import from shared/ and features/, never from a sibling module.
- * Keep in sync with SELLABLE_MODULE_KEYS in src/shared/types/contracts/modules.ts.
- */
-const MODULE_FOLDERS = ['team', 'hr', 'attendance', 'payroll', 'tasks', 'comms', 'accounting'];
 
 /**
  * @param {{ tsconfigRootDir: string }} opts
@@ -67,13 +61,7 @@ function base({ tsconfigRootDir }) {
           'error',
           {
             groups: ['builtin', 'external', 'internal', ['parent', 'sibling', 'index'], 'type'],
-            pathGroups: [
-              {
-                pattern: '@{app,shared,features,modules,portals,mocks,i18n,tests}/**',
-                group: 'internal',
-              },
-              { pattern: '@{app,shared,features,modules,portals}', group: 'internal' },
-            ],
+            pathGroups: [{ pattern: '@{,tests}/**', group: 'internal' }],
             pathGroupsExcludedImportTypes: ['builtin'],
             'newlines-between': 'always',
             alphabetize: { order: 'asc', caseInsensitive: true },
@@ -140,32 +128,41 @@ function reactApp({ tsconfigRootDir, tailwindEntryPoint }) {
             ],
           },
         ],
-        // Module import boundary: a module may never import a sibling module.
+        // Folder boundaries: low-level folders never import the folders that use them.
         'import-x/no-restricted-paths': [
           'error',
           {
             zones: [
-              ...MODULE_FOLDERS.map((name) => ({
-                target: `./src/modules/${name}`,
-                from: './src/modules',
-                except: [`./${name}`],
-                message: `Module "${name}" must not import from another module. Move shared code to shared/ or features/.`,
-              })),
               {
-                target: './src/shared',
-                from: ['./src/features', './src/modules', './src/portals', './src/app'],
+                target: ['./src/types', './src/constants', './src/config', './src/utils'],
+                from: [
+                  './src/components',
+                  './src/pages',
+                  './src/routes',
+                  './src/redux',
+                  './src/providers',
+                  './src/hooks',
+                  './src/mocks',
+                ],
                 message:
-                  'shared/ is the lowest layer and must not import app, portals, features or modules.',
+                  'types/, constants/, config/ and utils/ are the base layer: they must not import UI, pages, routes, redux or hooks.',
               },
               {
-                target: './src/features',
-                from: ['./src/modules', './src/portals'],
-                message: 'features/ must not import modules or portals.',
+                target: './src/redux',
+                from: ['./src/components', './src/pages', './src/routes', './src/providers'],
+                message: 'redux/ holds state and API calls only: no components, pages or routes.',
               },
               {
-                target: './src/modules',
-                from: ['./src/portals', './src/app'],
-                message: 'Modules may only import from shared/ and features/.',
+                target: './src/components',
+                from: ['./src/pages', './src/routes', './src/providers'],
+                message:
+                  'components/ are reusable building blocks: they must not import pages or routes.',
+              },
+              {
+                target: './src/pages',
+                from: ['./src/routes', './src/providers'],
+                message:
+                  'Pages are registered in routes/routes.ts; they must not import the router.',
               },
             ],
           },

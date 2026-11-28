@@ -1,4 +1,4 @@
-import type { Permission, Role, UserDto } from '@shared/types/contracts';
+import type { Permission, Role, UserDto } from '@/types/contracts';
 
 export const MOCK_PASSWORD = 'Password@123';
 

@@ -1,15 +1,6 @@
 import { delay, http, HttpResponse, type HttpResponseResolver } from 'msw';
 import { z } from 'zod';
 
-import { apiUrl } from '@shared/api/url';
-import {
-  PLATFORM_ROLES,
-  type AdminCompanyDto,
-  type ApiErrorDto,
-  type ApiResponse,
-  type Role,
-} from '@shared/types/contracts';
-
 import {
   companies,
   expireAccessTokens,
@@ -19,7 +10,15 @@ import {
   refreshCookie,
   sessionFor,
   verifyAccessToken,
-} from './db';
+} from '@/mocks/db';
+import { apiUrl } from '@/redux/api/url';
+import {
+  PLATFORM_ROLES,
+  type AdminCompanyDto,
+  type ApiErrorDto,
+  type ApiResponse,
+  type Role,
+} from '@/types/contracts';
 
 /*
  * Mock controls (dev only):

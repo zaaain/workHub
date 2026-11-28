@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The API contracts are copied, not shared: frontend/src/shared/types/contracts must stay identical
+ * The API contracts are copied, not shared: frontend/src/types/contracts must stay identical
  * to backend/src/common/contracts. Run from the frontend folder: `pnpm contracts:check`.
  * Skips (exit 0) when the sibling project isn't checked out next to this one.
  */
@@ -9,7 +9,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const mine = resolve(root, process.argv[2] ?? 'src/shared/types/contracts');
+const mine = resolve(root, process.argv[2] ?? 'src/types/contracts');
 const theirs = resolve(root, process.argv[3] ?? '../backend/src/common/contracts');
 
 if (!existsSync(theirs)) {

@@ -1,7 +1,7 @@
-import { apiUrl } from '@shared/api/url';
-import type { LoginResponseDto } from '@shared/types/contracts';
+import { MOCK_PASSWORD, refreshCookie, users } from '@/mocks/db';
+import { apiUrl } from '@/redux/api/url';
+import type { LoginResponseDto } from '@/types/contracts';
 
-import { MOCK_PASSWORD, refreshCookie, users } from './db';
 import { server } from './node';
 
 beforeAll(() => {

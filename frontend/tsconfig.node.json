@@ -16,6 +16,6 @@
     "tailwind.config.ts",
     "tests/e2e",
     "eslint.config.js",
-    "src/shared/config/envSchema.ts"
+    "src/config/envSchema.ts"
   ]
 }

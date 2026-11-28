@@ -68,7 +68,7 @@ company/              plain container folder: no git, no package.json, no toolin
 
 - Frontend and backend are **separate projects**. Each has its own git repo, remote, package.json, lockfile, node_modules, tsconfig, ESLint/Prettier, Husky hooks, CI workflow, Dockerfile, env files, README and CLAUDE.md.
 - They **never import each other's code**. They communicate only over HTTP: REST under `/api/v1`, and Socket.IO for real-time.
-- **API contracts are duplicated on purpose:** `frontend/src/shared/types/contracts/` ⇄ `backend/src/common/contracts/`.
+- **API contracts are duplicated on purpose:** `frontend/src/types/contracts/` ⇄ `backend/src/common/contracts/`.
   - Keep them **identical**. Change both in the same piece of work, bump `CONTRACTS_VERSION`, and run `pnpm contracts:check` (it diffs against the sibling project when present).
   - Long term the backend publishes an OpenAPI spec and the frontend generates these types from it.
 - Never create files in `company/` itself. Work inside one project.
@@ -88,56 +88,65 @@ company/              plain container folder: no git, no package.json, no toolin
 
 **Why some versions are older:** React Router stays on 7 because v8 needs React 19. TypeScript stays on 6.0 because typescript-eslint doesn't support 7. ESLint stays on 9 because jsx-a11y doesn't support 10.
 
-### Structure (`src/`)
+### Structure (`src/`) — organised by type
 
 ```
-app/         composition root: store/, router/ (buildRoutes, guards/), providers/, App.tsx
-portals/     super-admin/, company/, employee/  → layout/, pages/, routes.ts (core-owned pages)
-modules/     one folder per sellable module: api/ components/ pages/ hooks/ mocks/ schemas/ types/
-             permissions.ts routes.ts index.ts   (registered in modules/index.ts)
-features/    auth/, tenant/, notifications/  (cross-portal capabilities)
-shared/      ui/ components/{layout,data-table,feedback}/ errors/ api/ hooks/ lib/ config/
-             types/ (routes.ts + contracts/ = API contracts shared with the backend by copy)
-mocks/       MSW: browser.ts, node.ts, handlers.ts, db/
-i18n/        en.json, ur.json      styles/globals.css (tokens)     dev/ (/dev/ui, local only)
-tests/       unit/ (setup + helpers, alias @tests) and e2e/ (Playwright)
+routes/      routes.ts  ← EVERY route in ONE file (ADMIN_ROUTES, COMPANY_ROUTES, EMPLOYEE_ROUTES,
+                          AUTH_ROUTES, PORTALS); the sidebar menu is built from it
+             buildRoutes.tsx, publicRoutes.tsx, AppRouter.tsx, guards/
+redux/       store/ (store + typed hooks) · api/ (baseApi, baseQuery, errors, session)
+             containers/<domain>/ (slice + RTK Query endpoints): auth/, tenant/, admin/
+components/  common/ (Button, Card, Input, Modal, Toast+notify, DataTable, Can, …)
+             layout/ (AppShell, Sidebar, Topbar, MobileBottomNav, NavDrawer, portal layouts)
+             errors/ (AppErrorBoundary, ModuleErrorBoundary, ErrorLayout)
+pages/       auth/ admin/ company/ employee/ errors/ dev/   (one folder per portal)
+hooks/       useAuth, useTenant, useSession, useSignOut, useFieldError, useMediaQuery, useTheme
+providers/   AppProviders, AuthBootstrap, BrandingSync
+constants/   permissions.ts (PERMISSIONS.<module>.<action>)
+schemas/     Zod form schemas        config/  env + envSchema      utils/  cn, logger, storage, …
+types/       routes.ts + contracts/ (API contracts shared with the backend by copy)
+mocks/       MSW handlers + db/      i18n/  en.json, ur.json      styles/  globals.css (tokens)
+App.tsx  main.tsx
+tests/       unit/ (setup + helpers, alias @tests) and e2e/ (Playwright)   ← outside src/
 ```
 
-Aliases: `@app @shared @features @modules @portals @mocks @i18n @tests`.
+One import alias: `@/` = `src/` (e.g. `@/components/common/Button`). Component files are PascalCase.
 
 ### Coding rules
 
-1. **Layers** (enforced by ESLint): `app → portals → modules → features → shared`.
-   - `shared/` imports nothing above it.
-   - A module may import `shared/` and `features/` only, **never another module**.
+1. **Folder boundaries** (enforced by ESLint):
+   - `types/`, `constants/`, `config/`, `utils/` import nothing from components, pages, routes, redux, providers or hooks.
+   - `redux/` never imports components, pages or routes. `components/` never imports pages or routes. `pages/` never imports the router.
    - Nothing may import from `../backend`.
-2. **Routes come from manifests** (`{ path, portal, module?, roles?, permission?, lazy, nav? }`) in `modules/*/routes.ts` and `portals/*/routes.ts`. `buildRoutes(user, role, permissions, enabledModules)` builds the router **and** the menu from them.
+2. **All routes live in `routes/routes.ts`** as entries `{ path, portal, module?, roles?, permission?, lazy, nav? }`. `buildRoutes(user, role, permissions, enabledModules)` builds the router **and** the sidebar menu from that file. Never hand-write a sidebar link.
    - A disallowed route never loads its page code; its path resolves only to the guard that denies it.
    - Guards: `GuestRoute`, `ProtectedRoute` (→ `/login?redirect=`), `RoleGuard` (403), `ModuleGuard` (Upgrade; honours module dependencies), `PermissionGuard` / `<Can permission="…">`.
+   - Use `PERMISSIONS` from `constants/permissions.ts` rather than raw strings.
 3. **Auth:**
    - The access token lives **only in Redux memory**, never in localStorage or sessionStorage.
    - On start: `/auth/refresh` then `/auth/me`, with a full-screen loader while `status === 'checking'`.
    - `baseQuery` adds `Authorization` and `X-Tenant-Id`, runs a single-flight refresh on 401, retries once, logs out on failure, and normalises errors to `ApiError`.
-4. **API:** add endpoints with `baseApi.injectEndpoints` in the module's `api/`.
-   - Types come from `@shared/types/contracts`. Add the endpoint to `contracts/api.ts` and `contracts/dto.ts` first, mirrored in the backend.
+4. **Redux / API:** one folder per domain in `redux/containers/<domain>/` holding its slice and its endpoints (`baseApi.injectEndpoints`). Register new slices in `redux/store/index.ts`.
+   - Types come from `@/types/contracts`. Add the endpoint to `contracts/api.ts` and `contracts/dto.ts` first, mirrored in the backend.
    - Every mock response must be typed with `satisfies ApiResponse<'METHOD /path'>`.
-5. **Mocks:** MSW handlers simulate delay and 401/403/422/500. Seed data lives in `mocks/db/`. Mocks must follow the contracts exactly.
-6. **UI:**
+5. **Pages and components:** a screen goes in `pages/<portal>/…` (default export); page-only pieces may sit next to it; anything reused goes in `components/common/`.
+6. **Mocks:** MSW handlers simulate delay and 401/403/422/500. Seed data lives in `mocks/db/`. Mocks must follow the contracts exactly.
+7. **UI:**
    - Use the semantic tokens (`bg-primary`, `text-muted-foreground`, …), never raw colours.
    - Use logical properties (`ms-/me-/ps-/pe-/start-/end-`) so RTL works.
    - Build mobile-first, and handle loading, empty and error states.
    - All user-facing text goes through i18n (en + ur).
-7. **Errors:** `AppErrorBoundary` wraps the app, `RouteErrorPage` is every portal's `errorElement`, and `ModuleErrorBoundary` wraps widgets. Log through `shared/lib/logger` (Sentry-ready).
-8. **Env:**
+8. **Errors:** `AppErrorBoundary` wraps the app, `RouteErrorPage` is every portal's `errorElement`, and `ModuleErrorBoundary` wraps widgets. Log through `utils/logger` (Sentry-ready).
+9. **Env:**
    - Every `VITE_*` value is public; never put secrets in one.
    - The env is validated with Zod at build time and at startup (fail fast).
    - Only `.env.example` is committed.
-9. **Tests:**
-   - Unit tests sit next to the code (`*.test.ts(x)`).
-   - Change routing or guards → update `buildRoutes.test.tsx` / `guards.test.tsx`.
-   - User-visible flows → add a Playwright test.
-10. **Commits:** Conventional Commits, e.g. `feat(hr): …`, `fix(router): …`. Hooks: pre-commit runs lint-staged, commit-msg runs commitlint, pre-push runs typecheck + tests.
-11. **Dependencies:** pin exact versions. pnpm 12 rejects packages published less than ~24h ago (`MINIMUM_RELEASE_AGE_VIOLATION`); pin the previous release and don't relax the policy.
+10. **Tests:**
+    - Unit tests sit next to the code (`*.test.ts(x)`).
+    - Change routes or guards → update `routes/buildRoutes.test.tsx` / `routes/guards/guards.test.tsx`.
+    - User-visible flows → add a Playwright test.
+11. **Commits:** Conventional Commits, e.g. `feat(hr): …`, `fix(router): …`. Hooks: pre-commit runs lint-staged, commit-msg runs commitlint, pre-push runs typecheck + tests.
+12. **Dependencies:** pin exact versions. pnpm 12 rejects packages published less than ~24h ago (`MINIMUM_RELEASE_AGE_VIOLATION`); pin the previous release and don't relax the policy.
 
 ### Commands
 

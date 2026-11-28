@@ -12,7 +12,7 @@ Business modules (sold separately, toggled per company): Team Members, HR, Atten
 
 Status: **Phase 0 + 1** (foundation, auth, routing, guards, layouts, error handling), running on mock data (MSW). No business modules are built yet.
 
-> This is an **independent project with its own git repository**. The backend (`../backend`, NestJS) is another, separate project. The two never import each other's code; they talk only over HTTP (REST under `/api/v1`, Socket.IO for real-time). The API types live in `src/shared/types/contracts/` and are kept identical to `backend/src/common/contracts/`. The MSW mocks implement exactly those contracts. Read `CLAUDE.md` for the working rules.
+> This is an **independent project with its own git repository**. The backend (`../backend`, NestJS) is another, separate project. The two never import each other's code; they talk only over HTTP (REST under `/api/v1`, Socket.IO for real-time). The API types live in `src/types/contracts/` and are kept identical to `backend/src/common/contracts/`. The MSW mocks implement exactly those contracts. Read `CLAUDE.md` for the working rules.
 
 ---
 
@@ -95,9 +95,9 @@ frontend/
 ├── tests/
 │   ├── unit/            Vitest setup + helpers (`@tests/*` alias)
 │   └── e2e/             Playwright specs
-├── eslint.config.js     ESLint flat config incl. layer/module/backend boundary rules
+├── eslint.config.js     ESLint flat config incl. folder/backend boundary rules
 ├── tailwind.config.ts   build-time Tailwind settings (tokens live in src/styles/globals.css)
-├── components.json      shadcn/ui CLI config: `pnpm dlx shadcn add <component>` writes to src/shared/ui
+├── components.json      shadcn/ui CLI config: `pnpm dlx shadcn add <component>` writes to src/components/common
 ├── tsconfig*.json       base, app and tooling configs
 ├── vite.config.ts / vitest.config.ts / playwright.config.ts
 ├── Dockerfile + nginx.conf
@@ -109,37 +109,62 @@ Unit tests sit next to the code (`*.test.ts(x)`); shared test helpers live in `t
 
 ### `src/`
 
+Folders are organised **by type**: all Redux code in `redux/`, all reusable components in `components/`, all screens in `pages/`, and **all routes in one file** (`routes/routes.ts`).
+
 ```
-app/          composition root: store/, router/ (+ guards/), providers/, App.tsx
-portals/      super-admin/, company/, employee/  (layout/, pages/, routes.ts each)
-modules/      team, hr, attendance, payroll, tasks, comms, accounting (routes.ts + index.ts each)
-features/     auth/, tenant/, notifications/ (cross-portal capabilities)
-shared/       ui/, components/{layout,data-table,feedback}/, errors/, api/, hooks/, lib/, config/, types/
-mocks/        MSW: browser.ts, node.ts, handlers.ts, db/
-i18n/         en.json, ur.json, i18next setup
-dev/          /dev/ui showcase (local env only)
-styles/       globals.css (design tokens)
+src/
+├── main.tsx              entry: starts MSW (if enabled) and renders <App />
+├── App.tsx               providers + router
+├── routes/
+│   ├── routes.ts         ★ EVERY route of the app, in one file (sidebar menu is built from it)
+│   ├── buildRoutes.tsx   turns routes.ts into the router tree + the sidebar/bottom-nav menu
+│   ├── publicRoutes.tsx  /, /login, /forgot-password, /reset-password, 404
+│   ├── AppRouter.tsx     creates the router from the current session
+│   └── guards/           GuestRoute, ProtectedRoute, RoleGuard, ModuleGuard, PermissionGuard
+├── redux/
+│   ├── store/            store setup (index.ts) + typed hooks (useAppDispatch, useAppSelector)
+│   ├── api/              RTK Query base: baseApi, baseQuery (token refresh), error normalising
+│   └── containers/       one folder per domain: slice + API endpoints
+│       ├── auth/         authSlice, authApi, bootstrap (session restore)
+│       ├── tenant/       tenantSlice (company, branding, enabled modules)
+│       └── admin/        adminApi (Super Admin endpoints)
+├── components/
+│   ├── common/           reusable UI: Button, Card, Input, Modal, Select, Toast, DataTable, Can, …
+│   ├── layout/           AppShell, Sidebar, Topbar, MobileBottomNav, NavDrawer + the 3 portal layouts
+│   └── errors/           AppErrorBoundary, ModuleErrorBoundary, ErrorLayout
+├── pages/
+│   ├── auth/             Login, ForgotPassword, ResetPassword
+│   ├── admin/            /admin pages (Super Admin)
+│   ├── company/          /app pages (company staff)
+│   ├── employee/         /me pages (employees)
+│   ├── errors/           NotFound, Forbidden, Upgrade, RouteErrorPage
+│   └── dev/              /dev/ui showcase (local env only)
+├── hooks/                useAuth, useTenant, useSession, useSignOut, useMediaQuery, useTheme, …
+├── providers/            AppProviders, AuthBootstrap, BrandingSync
+├── constants/            permissions.ts (permission strings grouped by module)
+├── schemas/              Zod form schemas (auth.ts, …)
+├── config/               env.ts + envSchema.ts (Zod-validated VITE_* env)
+├── utils/                cn, logger, storage, redirect, applyBranding
+├── types/                routes.ts + contracts/ (API types, copied from the backend)
+├── mocks/                MSW: browser.ts, node.ts, handlers.ts, db/
+├── i18n/                 en.json, ur.json, i18next setup
+└── styles/               globals.css (design tokens)
 ```
 
-Path aliases: `@app`, `@shared`, `@features`, `@modules`, `@portals` (+ `@mocks`, `@i18n`, `@tests`).
+Imports use one alias: `@/` = `src/` (e.g. `import { Button } from '@/components/common/Button'`). Test helpers use `@tests/`.
 
-> API contracts (types shared with the backend by copy) live in `src/shared/types/contracts/` and are imported as `@shared/types/contracts`.
+> API contracts (types shared with the backend by copy) live in `src/types/contracts/` and are imported as `@/types/contracts`.
 
 ### Folder rules (enforced by ESLint `import-x/no-restricted-paths`)
 
-```
-app  →  portals  →  modules  →  features  →  shared
-```
+| Folder                                      | Must NOT import from                                           |
+| ------------------------------------------- | -------------------------------------------------------------- |
+| `types/`, `constants/`, `config/`, `utils/` | components, pages, routes, redux, providers, hooks, mocks      |
+| `redux/`                                    | components, pages, routes, providers                           |
+| `components/`                               | pages, routes, providers                                       |
+| `pages/`                                    | routes, providers (pages are registered in `routes/routes.ts`) |
 
-| Layer       | May import from                        | Must NOT import from               |
-| ----------- | -------------------------------------- | ---------------------------------- |
-| `shared/`   | `shared/` only                         | app, portals, features, modules    |
-| `features/` | `shared/`, other features              | modules, portals                   |
-| `modules/X` | `shared/`, `features/`, its own folder | **any other module**, portals, app |
-| `portals/`  | modules, features, shared              | app                                |
-| `app/`      | anything                               |                                    |
-
-`shared/` never reads the Redux store directly. The API layer reads a structural `SessionAwareState`, and it emits `tokenRefreshed`/`sessionExpired` actions (defined in `shared/api/session.ts`) that `features/auth` reduces. When code needs to be shared between modules, move it to `shared/` (generic) or `features/` (domain capability).
+The API layer (`redux/api/`) never imports the auth slice. It reads a structural `SessionAwareState` and emits `tokenRefreshed`/`sessionExpired` actions (defined in `redux/api/session.ts`) that `redux/containers/auth/authSlice` reduces.
 
 ---
 
@@ -150,22 +175,22 @@ app  →  portals  →  modules  →  features  →  shared
 - `POST /auth/login` returns `{ accessToken, user, role, permissions, company? }`, which feeds `authSlice` (status, token, user, role, permissions) and `tenantSlice` (company, branding, enabledModules).
 - **Tokens are kept in memory only** (Redux), never in `localStorage`. The refresh token is an httpOnly cookie set by the backend.
 - On app start, `bootstrapSession` calls `POST /auth/refresh`, then `GET /auth/me`. A full-screen loader shows while `status === 'checking'`.
-- `shared/api/baseQuery.ts` adds `Authorization` and `X-Tenant-Id`. On a 401 it runs **one shared refresh** (concurrent 401s wait on the same refresh), retries the request **once**, and logs out if the refresh fails. Every error is normalised to `{ status, code, message, fields? }`.
+- `redux/api/baseQuery.ts` adds `Authorization` and `X-Tenant-Id`. On a 401 it runs **one shared refresh** (concurrent 401s wait on the same refresh), retries the request **once**, and logs out if the refresh fails. Every error is normalised to `{ status, code, message, fields? }`.
 - After login, `GuestRoute` redirects by role: `SUPER_ADMIN`/`SUPPORT` → `/admin`, `EMPLOYEE` → `/me`, other roles → `/app`. A `?redirect=` value is honoured only inside the user's own portal, which prevents open redirects.
 - The company's `primaryColor` is written to `--primary` (with a contrast-safe `--primary-foreground`).
 
-### Routing: manifests → router + menu
+### Routing: one routes file → router + sidebar
 
-Every route is declared once:
+**Every route is declared once, in `src/routes/routes.ts`**, grouped by portal (`ADMIN_ROUTES`, `COMPANY_ROUTES`, `EMPLOYEE_ROUTES`, plus `AUTH_ROUTES` and `PORTALS`):
 
 ```ts
 { path, portal, module?, roles?, permission?, lazy, nav?: { label, icon, order, primary? }, children? }
 ```
 
-`buildRoutes(user, role, permissions, enabledModules)` returns **both** the router tree and the nav menu from those manifests:
+`buildRoutes(user, role, permissions, enabledModules)` returns **both** the router tree and the sidebar menu from that file, so the sidebar and the router can never disagree:
 
 - **Allowed** routes are lazy-loaded and wrapped in their guards (defence in depth).
-- **Disallowed** routes never get their page code. Their path resolves only to the guard that denies them: `RoleGuard`/`PermissionGuard` render 403, and `ModuleGuard` renders the Upgrade page. They never appear in the menu.
+- **Disallowed** routes never get their page code. Their path resolves only to the guard that denies them: `RoleGuard`/`PermissionGuard` render 403, and `ModuleGuard` renders the Upgrade page. They never appear in the sidebar.
 - Another portal's paths render 403 (for example, an employee opening `/app/...`).
 - The router is rebuilt whenever role, permissions or modules change (login, logout).
 
@@ -180,7 +205,7 @@ Guards: `GuestRoute`, `ProtectedRoute` (→ `/login?redirect=`), `RoleGuard` (�
 | Widgets / panels          | `ModuleErrorBoundary`                          | Inline fallback with Retry (optional `onRetry`) |
 | Pages                     | `NotFoundPage`, `ForbiddenPage`, `UpgradePage` |                                                 |
 
-All logging goes through `shared/lib/logger.ts`. To add Sentry, call `setLogTransport({...})` with Sentry's capture functions; call sites stay unchanged.
+All logging goes through `utils/logger.ts`. To add Sentry, call `setLogTransport({...})` with Sentry's capture functions; call sites stay unchanged.
 
 ### Responsive shell
 
@@ -209,7 +234,7 @@ MSW can't set httpOnly cookies, so the mock layer simulates the refresh cookie i
 
 ## Environment
 
-Every `VITE_*` value is **public** (inlined into the bundle), so never put secrets in them. The env is validated with Zod (`shared/config/envSchema.ts`) **at build time** (`vite.config.ts`) and **at startup**; an invalid config fails fast with a readable message.
+Every `VITE_*` value is **public** (inlined into the bundle), so never put secrets in them. The env is validated with Zod (`config/envSchema.ts`) **at build time** (`vite.config.ts`) and **at startup**; an invalid config fails fast with a readable message.
 
 | Variable               | Example                  | Notes                                                                      |
 | ---------------------- | ------------------------ | -------------------------------------------------------------------------- |
@@ -248,63 +273,47 @@ What the tests cover:
 
 ---
 
-## How to add a new module (or module pages)
+## How to add a new page (or a whole module)
 
-Example: building the **HR** module.
+Example: building the **HR** module's company page.
 
-Each module folder already has its skeleton: `api/ components/ pages/ hooks/ mocks/ schemas/ types/ permissions.ts routes.ts index.ts`. Its routes currently point at a placeholder page.
-
-1. **Pages** go in `src/modules/hr/pages/…`. Each page has a `default` export.
-2. **Routes:** declare them in `modules/hr/routes.ts`. Each entry names its `portal`, and a module can contribute pages to several portals:
+1. **Page:** create `src/pages/company/hr/HrPage.tsx` with a `default` export. Page-specific pieces can sit next to it (`pages/company/hr/components/…`); anything reused across pages goes in `components/common/`.
+2. **Route + sidebar:** in `src/routes/routes.ts`, find the `hr` entry in `COMPANY_ROUTES` and swap the placeholder for the real page:
 
    ```ts
-   import { Briefcase } from 'lucide-react';
-   import type { RouteManifest } from '@shared/types/routes';
-
-   export const routes: RouteManifest[] = [
-     {
-       path: 'hr',
-       portal: 'app',
-       module: 'hr',
-       permission: 'hr:read',
-       lazy: () => import('./pages/HrHomePage'),
-       nav: { label: 'nav.hr', icon: Briefcase, order: 20 },
-       children: [
-         {
-           path: 'leave',
-           portal: 'app',
-           module: 'hr',
-           permission: 'hr:read',
-           lazy: () => import('./pages/LeavePage'),
-         },
-       ],
-     },
-   ];
+   {
+     path: 'hr',
+     portal: 'app',
+     module: 'hr',
+     permission: P.hr.read,
+     lazy: () => import('@/pages/company/hr/HrPage'),
+     nav: { label: 'nav.hr', icon: Briefcase, order: 20 },
+     children: [
+       { path: 'leave', portal: 'app', module: 'hr', permission: P.hr.approveLeave,
+         lazy: () => import('@/pages/company/hr/LeavePage') },
+     ],
+   },
    ```
 
-3. **Swap the placeholder:** in `modules/hr/routes.ts`, replace `lazy: placeholder` with the real page imports. Module availability (including dependencies like payroll → team + attendance) is enforced automatically by `buildRoutes` and `ModuleGuard`.
-4. **API:** use `baseApi.injectEndpoints` in `modules/hr/api.ts`, and register any new cache tags in `shared/api/baseApi.ts` (`tagTypes`).
+   The sidebar entry, the guards and the module check (including dependencies like payroll → team + attendance) all come from this one entry.
+
+3. **API + state:** add `redux/containers/hr/hrApi.ts` with `baseApi.injectEndpoints`, plus `hrSlice.ts` if the module needs client state (register the slice in `redux/store/index.ts`). New cache tags go in `redux/api/baseApi.ts` (`tagTypes`).
+4. **Forms:** Zod schemas go in `schemas/hr.ts`.
 5. **Mocks:** add handlers in `src/mocks/handlers.ts` (or a `mocks/hr.ts` spread into it). Responses must match the contract DTOs, because the backend implements the same contract.
 6. **i18n:** add keys to `i18n/en.json` and `i18n/ur.json`.
-7. **Permissions and endpoints:** add new permission strings to `src/shared/types/contracts/permissions.ts` and to the module's `permissions.ts`. Add new endpoints to `contracts/dto.ts` + `contracts/api.ts` first, then type the mock with `satisfies ApiResponse<'GET /path'>`. Make the same contract change in the backend and bump `CONTRACTS_VERSION`.
-8. **Shared code:** a module must never import from another module (ESLint blocks it). Move shared code to `shared/` or `features/`.
-9. **Tests:** add a case to `app/router/buildRoutes.test.tsx` for the new access rules, plus unit tests next to the pages.
+7. **Permissions and endpoints:** add new permission strings to `src/types/contracts/permissions.ts` and to `constants/permissions.ts`. Add new endpoints to `contracts/dto.ts` + `contracts/api.ts` first, then type the mock with `satisfies ApiResponse<'GET /path'>`. Make the same contract change in the backend and bump `CONTRACTS_VERSION`.
+8. **Tests:** add a case to `routes/buildRoutes.test.tsx` for the new access rules, plus unit tests next to the pages.
 
-A **brand-new module key** additionally needs:
-
-- `MODULE_KEYS` / `SELLABLE_MODULE_KEYS` / `MODULE_DEPENDENCIES` in `src/shared/types/contracts/modules.ts` (and the same file in the backend)
-- `MODULE_FOLDERS` in `frontend/eslint.config.js`
-- a `modules/<key>/` folder (`routes.ts` + `index.ts`) registered in `modules/index.ts`
-- a `nav.<key>` label in both locale files
+A **brand-new module key** additionally needs `MODULE_KEYS` / `SELLABLE_MODULE_KEYS` / `MODULE_DEPENDENCIES` in `src/types/contracts/modules.ts` (and the same file in the backend), and a `nav.<key>` label in both locale files.
 
 ---
 
 ## Roadmap / TODO (next phases)
 
-- Build the business modules (Team, HR, Attendance, Payroll, Tasks, Comms, Accounting) against the manifests.
+- Build the business modules (Team, HR, Attendance, Payroll, Tasks, Comms, Accounting) as pages registered in `routes/routes.ts`.
 - Super Admin: company registration, plans and per-company module toggles (forms + mocks).
 - Tenant resolution for `VITE_TENANT_MODE=subdomain|path` (currently the tenant comes from the session).
-- Real-time (`VITE_SOCKET_URL`) notifications feeding `features/notifications`.
+- Real-time (`VITE_SOCKET_URL`) notifications (toasts via `notify` in `components/common/Toast.tsx`).
 - Sentry transport for `logger` (wire `VITE_SENTRY_DSN`).
 - Bundle-size budget in CI (the RTL/i18n and MSW chunks are already split out).
-- Storybook or visual regression for `shared/ui` (today: `/dev/ui`).
+- Storybook or visual regression for `components/common` (today: `/dev/ui`).

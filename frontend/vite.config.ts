@@ -4,18 +4,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 
-import { parseEnv } from './src/shared/config/envSchema.ts';
+import { parseEnv } from './src/config/envSchema.ts';
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
 export const alias = {
-  '@app': r('./src/app'),
-  '@shared': r('./src/shared'),
-  '@features': r('./src/features'),
-  '@modules': r('./src/modules'),
-  '@portals': r('./src/portals'),
-  '@mocks': r('./src/mocks'),
-  '@i18n': r('./src/i18n'),
+  '@': r('./src'),
   '@tests': r('./tests/unit'),
 };
 

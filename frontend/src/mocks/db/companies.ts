@@ -1,4 +1,4 @@
-import type { AdminCompanyDto, BrandingDto } from '@shared/types/contracts';
+import type { AdminCompanyDto, BrandingDto } from '@/types/contracts';
 
 function logo(letter: string, color: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="${color}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" font-weight="700" fill="#fff">${letter}</text></svg>`;

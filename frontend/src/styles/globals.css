@@ -8,7 +8,7 @@
 /*
  * Design tokens. Components only ever reference these semantic tokens, never raw colours.
  * --primary / --primary-foreground / --ring are overridden at runtime per company
- * (see features/tenant/applyBranding.ts) via inline style on <html>.
+ * (see utils/applyBranding.ts) via inline style on <html>.
  */
 :root {
   --radius: 0.625rem;

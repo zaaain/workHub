@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import './styles/globals.css';
+import '@/styles/globals.css';
 
 const rootEl = document.getElementById('root');
 if (!rootEl) throw new Error('#root element missing');
@@ -18,21 +18,21 @@ function renderConfigError(error: unknown) {
 
 async function start() {
   try {
-    await import('@shared/config/env');
+    await import('@/config/env');
   } catch (error) {
     renderConfigError(error);
     throw error;
   }
 
-  await import('@i18n/index');
+  await import('@/i18n/index');
 
   // Statically replaced at build time, so mocks are dropped from builds with VITE_USE_MOCKS=false.
   if (import.meta.env.VITE_USE_MOCKS === 'true') {
-    const { startMockWorker } = await import('./mocks/browser');
+    const { startMockWorker } = await import('@/mocks/browser');
     await startMockWorker();
   }
 
-  const { App } = await import('./app/App');
+  const { App } = await import('./App');
   if (!rootEl) return;
   createRoot(rootEl).render(
     <StrictMode>
