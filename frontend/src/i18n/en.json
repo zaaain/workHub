@@ -1,0 +1,102 @@
+{
+  "app": { "name": "WorkHub", "loading": "Loading…" },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "retry": "Retry",
+    "reload": "Reload",
+    "goHome": "Go to home",
+    "back": "Back",
+    "menu": "Menu",
+    "more": "More",
+    "openMenu": "Open navigation menu",
+    "noData": "No data yet",
+    "noResults": "Nothing to show here."
+  },
+  "theme": { "toggle": "Toggle theme", "light": "Light", "dark": "Dark" },
+  "language": { "toggle": "Change language", "en": "English", "ur": "اردو" },
+  "auth": {
+    "signIn": "Sign in",
+    "signInTitle": "Sign in to WorkHub",
+    "signInSubtitle": "Use your work email to continue.",
+    "email": "Email",
+    "password": "Password",
+    "forgotPassword": "Forgot password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your email and we'll send you a reset link.",
+    "sendLink": "Send reset link",
+    "linkSent": "If an account exists for {{email}}, a reset link has been sent.",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "Your new password must be at least 8 characters.",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "resetPassword": "Reset password",
+    "resetDone": "Password updated. You can now sign in.",
+    "backToLogin": "Back to sign in",
+    "logout": "Sign out",
+    "demoAccounts": "Demo accounts",
+    "invalidCredentials": "Invalid email or password.",
+    "sessionExpired": "Your session expired. Please sign in again.",
+    "errors": {
+      "emailRequired": "Email is required",
+      "emailInvalid": "Enter a valid email address",
+      "passwordRequired": "Password is required",
+      "passwordMin": "Must be at least 8 characters",
+      "passwordStrength": "Use upper and lower case letters, a number and a symbol",
+      "passwordMismatch": "Passwords do not match"
+    }
+  },
+  "portal": {
+    "admin": "Super Admin",
+    "app": "Company",
+    "me": "Employee"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "companies": "Companies",
+    "plans": "Plans",
+    "team": "Team Members",
+    "hr": "HR",
+    "attendance": "Attendance",
+    "payroll": "Payroll",
+    "tasks": "Task Board",
+    "comms": "Communication Hub",
+    "accounting": "Accounting",
+    "profile": "My Profile",
+    "settings": "Settings",
+    "devUi": "UI Kit"
+  },
+  "dashboard": {
+    "welcome": "Welcome back, {{name}}",
+    "subtitle": "Here is your session as the app sees it.",
+    "user": "Signed-in user",
+    "role": "Role",
+    "permissions": "Permissions",
+    "modules": "Enabled modules",
+    "company": "Company",
+    "noCompany": "Platform account (no company)",
+    "noModules": "No modules enabled",
+    "navigation": "Navigation built for you"
+  },
+  "errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you're looking for doesn't exist or was moved.",
+    "forbiddenTitle": "Access denied",
+    "forbiddenBody": "Your role doesn't have access to this page. Contact your administrator if you think this is a mistake.",
+    "upgradeTitle": "{{module}} isn't part of your plan",
+    "upgradeBody": "Your company hasn't enabled this module yet. Ask your company admin to upgrade the plan.",
+    "upgradeCta": "Contact admin",
+    "crashTitle": "Something went wrong",
+    "crashBody": "An unexpected error occurred. The team has been notified.",
+    "routeTitle": "This page failed to load",
+    "widgetTitle": "This section failed to load",
+    "network": "Network error. Check your connection.",
+    "server": "Server error. Please try again.",
+    "configTitle": "Invalid configuration"
+  },
+  "placeholder": {
+    "title": "Coming soon",
+    "body": "This area will be built in a later phase."
+  }
+}
