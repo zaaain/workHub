@@ -1,16 +1,32 @@
+# Local stack. Each app builds from its own Dockerfile; they talk only over HTTP.
 services:
-  web:
+  frontend:
     build:
       context: .
-      dockerfile: apps/web/Dockerfile
+      dockerfile: frontend/Dockerfile
       args:
-        # Demo build: runs entirely on MSW mocks. For a real backend set
-        # VITE_USE_MOCKS=false and point VITE_API_BASE_URL at the API (see nginx.conf /api proxy).
+        # Demo build: runs entirely on MSW mocks. Once the backend exists set
+        # VITE_USE_MOCKS=false; /api is then proxied to the backend (see frontend/nginx.conf).
         VITE_APP_ENV: development
         VITE_USE_MOCKS: 'true'
         VITE_API_BASE_URL: /api
         VITE_APP_VERSION: ${APP_VERSION:-0.1.0}
-    image: workhub-web:local
+    image: workhub-frontend:local
     ports:
       - '8080:8080'
     restart: unless-stopped
+
+  # --- Later phases (backend/ is empty for now) ---------------------------------
+  # backend:
+  #   build: { context: ., dockerfile: backend/Dockerfile }
+  #   env_file: backend/.env
+  #   ports: ['3000:3000']
+  #   depends_on: [postgres, redis]
+  # postgres:
+  #   image: postgres:17-alpine
+  #   environment: { POSTGRES_DB: workhub, POSTGRES_USER: workhub, POSTGRES_PASSWORD: workhub }
+  #   volumes: [pgdata:/var/lib/postgresql/data]
+  # redis:
+  #   image: redis:7-alpine
+# volumes:
+#   pgdata:

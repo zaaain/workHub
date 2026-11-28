@@ -1,4 +1,4 @@
-import type { ModuleKey, Permission, Portal, Role } from '@workhub/shared-types';
+import type { ModuleKey, Permission, Portal, Role } from '@workhub/shared';
 
 import type en from '../../i18n/en.json';
 import type { LucideIcon } from 'lucide-react';

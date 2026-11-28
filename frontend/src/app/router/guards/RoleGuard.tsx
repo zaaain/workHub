@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { Outlet } from 'react-router';
 
-import type { Role } from '@workhub/shared-types';
+import type { Role } from '@workhub/shared';
 
 import { useAuth } from '@features/auth/hooks';
 import { homePathForRole } from '@features/auth/redirect';

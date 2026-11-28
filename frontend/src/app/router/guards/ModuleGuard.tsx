@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { Outlet } from 'react-router';
 
-import type { ModuleKey } from '@workhub/shared-types';
+import type { ModuleKey } from '@workhub/shared';
 
 import { useAuth } from '@features/auth/hooks';
 import { homePathForRole } from '@features/auth/redirect';

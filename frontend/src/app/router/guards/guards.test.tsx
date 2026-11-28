@@ -4,8 +4,8 @@ import { Route, Routes, MemoryRouter } from 'react-router';
 import { loggedOut } from '@features/auth/authSlice';
 import { Can } from '@features/auth/Can';
 import { sessionExpired } from '@shared/api/session';
+import { renderRoutes, renderWithStore, storeAs } from '@tests/utils';
 
-import { renderRoutes, renderWithStore, storeAs } from '../../../test/utils';
 import { GuestRoute } from './GuestRoute';
 import { ModuleGuard } from './ModuleGuard';
 import { PermissionGuard } from './PermissionGuard';

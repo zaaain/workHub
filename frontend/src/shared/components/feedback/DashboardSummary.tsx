@@ -1,7 +1,7 @@
 import { Building2, KeyRound, LayoutGrid, ListTree, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import type { ModuleKey, Permission, Role, UserDto } from '@workhub/shared-types';
+import type { ModuleKey, Permission, Role, UserDto } from '@workhub/shared';
 
 import { ModuleErrorBoundary } from '@shared/errors/ModuleErrorBoundary';
 import type { NavItem } from '@shared/types/routes';

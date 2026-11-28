@@ -16,6 +16,7 @@ export const alias = {
   '@portals': r('./src/portals'),
   '@mocks': r('./src/mocks'),
   '@i18n': r('./src/i18n'),
+  '@tests': r('./tests/unit'),
 };
 
 export default defineConfig(({ command, mode }) => {

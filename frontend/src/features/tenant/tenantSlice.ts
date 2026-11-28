@@ -1,6 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-import type { BrandingDto, CompanyDto, ModuleKey } from '@workhub/shared-types';
+import type { BrandingDto, CompanyDto, ModuleKey } from '@workhub/shared';
 
 import { sessionExpired } from '@shared/api/session';
 

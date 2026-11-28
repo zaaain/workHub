@@ -1,4 +1,5 @@
-export default {
+/** @type {import('@commitlint/types').UserConfig} */
+module.exports = {
   extends: ['@commitlint/config-conventional'],
   rules: {
     'scope-enum': [
@@ -6,7 +7,9 @@ export default {
       'always',
       [
         'repo',
-        'web',
+        'frontend',
+        'backend',
+        'shared',
         'ui',
         'auth',
         'tenant',
@@ -15,7 +18,6 @@ export default {
         'ci',
         'docker',
         'deps',
-        'types',
         'eslint',
         'e2e',
         'docs',

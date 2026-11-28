@@ -1,6 +1,6 @@
 import { createAction, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import type { LoginResponseDto, Permission, Role, UserDto } from '@workhub/shared-types';
+import type { LoginResponseDto, Permission, Role, UserDto } from '@workhub/shared';
 
 import { sessionExpired, tokenRefreshed } from '@shared/api/session';
 

@@ -1,19 +1,10 @@
-import { baseApi } from '@shared/api/baseApi';
+import type { AdminCompanyDto, ApiResponse } from '@workhub/shared';
 
-export interface CompanyRow {
-  id: string;
-  name: string;
-  slug: string;
-  plan: 'starter' | 'business' | 'enterprise';
-  status: 'active' | 'trial' | 'suspended';
-  employees: number;
-  enabledModules: string[];
-  createdAt: string;
-}
+import { baseApi } from '@shared/api/baseApi';
 
 export const superAdminApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    getCompanies: build.query<CompanyRow[], void>({
+    getCompanies: build.query<ApiResponse<'GET /admin/companies'>, void>({
       query: () => '/admin/companies',
       providesTags: ['Company'],
     }),
@@ -21,3 +12,4 @@ export const superAdminApi = baseApi.injectEndpoints({
 });
 
 export const { useGetCompaniesQuery } = superAdminApi;
+export type CompanyRow = AdminCompanyDto;

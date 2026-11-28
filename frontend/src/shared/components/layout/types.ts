@@ -1,4 +1,4 @@
-import type { Role } from '@workhub/shared-types';
+import type { Role } from '@workhub/shared';
 
 export interface ShellUser {
   name: string;

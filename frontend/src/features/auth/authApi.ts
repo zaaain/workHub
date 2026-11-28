@@ -3,9 +3,10 @@ import type {
   LoginRequestDto,
   LoginResponseDto,
   MeResponseDto,
+  OkResponseDto,
   RefreshResponseDto,
   ResetPasswordRequestDto,
-} from '@workhub/shared-types';
+} from '@workhub/shared';
 
 import { baseApi } from '@shared/api/baseApi';
 
@@ -43,10 +44,10 @@ export const authApi = baseApi.injectEndpoints({
         }
       },
     }),
-    forgotPassword: build.mutation<{ ok: true }, ForgotPasswordRequestDto>({
+    forgotPassword: build.mutation<OkResponseDto, ForgotPasswordRequestDto>({
       query: (body) => ({ url: '/auth/forgot-password', method: 'POST', body }),
     }),
-    resetPassword: build.mutation<{ ok: true }, ResetPasswordRequestDto>({
+    resetPassword: build.mutation<OkResponseDto, ResetPasswordRequestDto>({
       query: (body) => ({ url: '/auth/reset-password', method: 'POST', body }),
     }),
   }),

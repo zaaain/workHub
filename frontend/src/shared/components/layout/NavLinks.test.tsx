@@ -3,8 +3,8 @@ import { LayoutDashboard, Users } from 'lucide-react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import type { NavItem } from '@shared/types/routes';
+import { renderWithStore } from '@tests/utils';
 
-import { renderWithStore } from '../../../test/utils';
 import { NavLinks } from './NavLinks';
 
 const items: NavItem[] = [

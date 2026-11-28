@@ -1,8 +1,8 @@
 import { Users } from 'lucide-react';
 
 import type { RouteManifest } from '@shared/types/routes';
+import { sessionFor } from '@tests/utils';
 
-import { sessionFor } from '../../test/utils';
 import { buildRoutes, type RouteAccess, type RouteHandle } from './buildRoutes';
 
 import type { RouteObject } from 'react-router';

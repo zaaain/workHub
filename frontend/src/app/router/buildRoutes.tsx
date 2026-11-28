@@ -8,7 +8,7 @@ import {
   type Portal,
   type Role,
   type UserDto,
-} from '@workhub/shared-types';
+} from '@workhub/shared';
 
 import { NotFoundPage } from '@shared/errors/NotFoundPage';
 import { RouteErrorPage } from '@shared/errors/RouteErrorPage';

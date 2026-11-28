@@ -2,7 +2,7 @@ import { render, type RenderResult } from '@testing-library/react';
 import { type ReactElement } from 'react';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 
-import type { LoginResponseDto } from '@workhub/shared-types';
+import type { LoginResponseDto } from '@workhub/shared';
 
 import { AppProviders } from '@app/providers/AppProviders';
 import { makeStore, type AppStore } from '@app/store';

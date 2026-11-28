@@ -1,18 +1,20 @@
 {
-  "extends": "@workhub/tsconfig/base.json",
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
     "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "lib": ["ES2023", "DOM"],
     "types": ["node"],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx"
   },
   "include": [
     "vite.config.ts",
     "vitest.config.ts",
     "playwright.config.ts",
-    "e2e",
+    "tailwind.config.ts",
+    "tests/e2e",
     "eslint.config.js",
     "src/shared/config/envSchema.ts"
   ]

@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { setViewportWidth } from '../../../test/matchMedia';
+import { setViewportWidth } from '@tests/matchMedia';
+
 import { DataTable, type DataTableColumn } from './DataTable';
 
 interface Person {

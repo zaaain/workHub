@@ -1,4 +1,4 @@
-import type { LoginResponseDto } from '@workhub/shared-types';
+import type { LoginResponseDto } from '@workhub/shared';
 
 import { apiUrl } from '@shared/api/url';
 

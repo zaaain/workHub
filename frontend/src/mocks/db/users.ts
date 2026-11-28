@@ -1,4 +1,4 @@
-import type { Permission, Role, UserDto } from '@workhub/shared-types';
+import type { Permission, Role, UserDto } from '@workhub/shared';
 
 export const MOCK_PASSWORD = 'Password@123';
 

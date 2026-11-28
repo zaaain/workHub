@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 
-import { renderRoutes, sessionFor, storeAs } from '../../test/utils';
+import { renderRoutes, sessionFor, storeAs } from '@tests/utils';
+
 import { buildRoutes } from './buildRoutes';
 
 function routesFor(email: string) {

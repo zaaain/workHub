@@ -2,7 +2,7 @@ import { Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { ModuleKey } from '@workhub/shared-types';
+import type { ModuleKey } from '@workhub/shared';
 
 import { Button } from '@shared/ui/button';
 

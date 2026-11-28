@@ -1,7 +1,13 @@
 import { delay, http, HttpResponse, type HttpResponseResolver } from 'msw';
 import { z } from 'zod';
 
-import { PLATFORM_ROLES, type ApiErrorDto, type Role } from '@workhub/shared-types';
+import {
+  PLATFORM_ROLES,
+  type AdminCompanyDto,
+  type ApiErrorDto,
+  type ApiResponse,
+  type Role,
+} from '@workhub/shared';
 
 import { apiUrl } from '@shared/api/url';
 
@@ -136,7 +142,7 @@ export const handlers = [
           return errorResponse(401, 'INVALID_CREDENTIALS', 'Invalid email or password.');
         }
         refreshCookie.set(user.id);
-        return HttpResponse.json(loginResponseFor(user));
+        return HttpResponse.json(loginResponseFor(user) satisfies ApiResponse<'POST /auth/login'>);
       },
       { auth: true },
     ),
@@ -149,7 +155,9 @@ export const handlers = [
         const userId = refreshCookie.get();
         const user = userId ? findUserById(userId) : undefined;
         if (!user) return errorResponse(401, 'REFRESH_INVALID', 'No active session.');
-        return HttpResponse.json({ accessToken: loginResponseFor(user).accessToken });
+        return HttpResponse.json({
+          accessToken: loginResponseFor(user).accessToken,
+        } satisfies ApiResponse<'POST /auth/refresh'>);
       },
       { auth: true },
     ),
@@ -161,7 +169,7 @@ export const handlers = [
       ({ request }) => {
         const { user, error } = requireUser(request);
         if (error) return error;
-        return HttpResponse.json(sessionFor(user));
+        return HttpResponse.json(sessionFor(user) satisfies ApiResponse<'GET /auth/me'>);
       },
       { auth: true },
     ),
@@ -191,7 +199,7 @@ export const handlers = [
           });
         }
         // Always 200 so the endpoint cannot be used to discover accounts.
-        return HttpResponse.json({ ok: true });
+        return HttpResponse.json({ ok: true } satisfies ApiResponse<'POST /auth/forgot-password'>);
       },
       { auth: true },
     ),
@@ -219,7 +227,7 @@ export const handlers = [
             'This reset link has expired. Request a new one.',
           );
         }
-        return HttpResponse.json({ ok: true });
+        return HttpResponse.json({ ok: true } satisfies ApiResponse<'POST /auth/reset-password'>);
       },
       { auth: true },
     ),
@@ -231,7 +239,8 @@ export const handlers = [
     withMock(({ request }) => {
       const { error } = requireUser(request, PLATFORM_ROLES);
       if (error) return error;
-      return HttpResponse.json(companies.map(({ branding: _b, ...c }) => c));
+      const rows: AdminCompanyDto[] = companies.map(({ branding: _b, ...c }) => c);
+      return HttpResponse.json(rows satisfies ApiResponse<'GET /admin/companies'>);
     }),
   ),
 

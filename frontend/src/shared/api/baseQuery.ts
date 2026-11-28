@@ -1,6 +1,6 @@
 import { fetchBaseQuery, type BaseQueryFn, type FetchArgs } from '@reduxjs/toolkit/query';
 
-import type { RefreshResponseDto } from '@workhub/shared-types';
+import type { RefreshResponseDto } from '@workhub/shared';
 
 import { env } from '@shared/config/env';
 

@@ -1,4 +1,4 @@
-import type { Portal } from '@workhub/shared-types';
+import type { Portal } from '@workhub/shared';
 
 import { moduleRoutes } from '@modules/index';
 import { companyRoutes } from '@portals/company/routes';

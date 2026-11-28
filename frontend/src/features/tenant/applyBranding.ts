@@ -1,4 +1,4 @@
-import type { BrandingDto } from '@workhub/shared-types';
+import type { BrandingDto } from '@workhub/shared';
 
 const HEX = /^#(?:[0-9a-f]{3}){1,2}$/i;
 

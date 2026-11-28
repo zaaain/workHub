@@ -9,8 +9,8 @@ export default defineConfig((env) =>
       test: {
         globals: true,
         environment: 'jsdom',
-        setupFiles: ['./src/test/setup.ts'],
-        include: ['src/**/*.test.{ts,tsx}'],
+        setupFiles: ['./tests/unit/setup.ts'],
+        include: ['src/**/*.test.{ts,tsx}', 'tests/unit/**/*.test.{ts,tsx}'],
         css: false,
         restoreMocks: true,
         coverage: { provider: 'v8', include: ['src/**/*.{ts,tsx}'] },

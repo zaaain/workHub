@@ -1,5 +1,7 @@
 # syntax=docker/dockerfile:1.7
-# Build from the repo root:  docker build -f apps/web/Dockerfile -t workhub-web .
+# Frontend image. Build context is the repo root because the app depends on the shared/ contracts:
+#   docker build -f frontend/Dockerfile -t workhub-frontend .
+# Only frontend/ and shared/ are copied in; the backend is never part of this image.
 
 ############################
 # 1) deps: install once, cached on lockfile
@@ -9,11 +11,9 @@ ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH HUSKY=0 CI=true
 RUN corepack enable
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY apps/web/package.json apps/web/
-COPY packages/eslint-config/package.json packages/eslint-config/
-COPY packages/shared-types/package.json packages/shared-types/
-COPY packages/tsconfig/package.json packages/tsconfig/
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+COPY frontend/package.json frontend/
+COPY shared/package.json shared/
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile --filter @workhub/frontend...
 
 ############################
 # 2) build: typecheck + vite build
@@ -44,15 +44,16 @@ ENV VITE_APP_NAME=$VITE_APP_NAME \
     VITE_DEFAULT_LOCALE=$VITE_DEFAULT_LOCALE \
     VITE_ENABLE_DEVTOOLS=$VITE_ENABLE_DEVTOOLS \
     VITE_SENTRY_DSN=$VITE_SENTRY_DSN
-COPY . .
-RUN pnpm --filter @workhub/web build
+COPY shared/ shared/
+COPY frontend/ frontend/
+RUN pnpm --filter @workhub/frontend build
 
 ############################
 # 3) runtime: static files on unprivileged nginx (port 8080, non-root)
 ############################
 FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
-COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /repo/frontend/dist /usr/share/nginx/html
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1

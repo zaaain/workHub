@@ -1,6 +1,6 @@
 import { useSelector } from 'react-redux';
 
-import type { ModuleKey } from '@workhub/shared-types';
+import type { ModuleKey } from '@workhub/shared';
 
 import type { TenantState } from './tenantSlice';
 

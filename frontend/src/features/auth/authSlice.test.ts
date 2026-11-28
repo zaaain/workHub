@@ -1,4 +1,4 @@
-import type { LoginResponseDto } from '@workhub/shared-types';
+import type { LoginResponseDto } from '@workhub/shared';
 
 import { sessionExpired, tokenRefreshed } from '@shared/api/session';
 

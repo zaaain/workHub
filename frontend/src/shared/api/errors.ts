@@ -1,4 +1,4 @@
-import type { ApiErrorDto } from '@workhub/shared-types';
+import type { ApiErrorDto } from '@workhub/shared';
 
 import type { SerializedError } from '@reduxjs/toolkit';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';

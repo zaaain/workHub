@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import type { ModuleKey } from '@workhub/shared-types';
+import type { ModuleKey } from '@workhub/shared';
 
 import type { RouteManifest } from '@shared/types/routes';
 
