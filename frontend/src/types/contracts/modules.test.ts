@@ -1,8 +1,10 @@
 import {
+  invalidModuleSelection,
   isModuleActive,
   MODULE_DEPENDENCIES,
   MODULE_KEYS,
   missingModuleDependencies,
+  monthlyFee,
   SELLABLE_MODULE_KEYS,
 } from './modules.js';
 
@@ -33,5 +35,17 @@ describe('module contracts', () => {
     expect(missingModuleDependencies('payroll', ['payroll'])).toEqual(['team', 'attendance']);
     expect(missingModuleDependencies('payroll', ['team', 'payroll'])).toEqual(['attendance']);
     expect(missingModuleDependencies('tasks', ['team', 'tasks'])).toEqual([]);
+  });
+
+  it('prices a company by its enabled modules (core is free)', () => {
+    expect(monthlyFee(['core'])).toBe(0);
+    expect(monthlyFee(['core', 'team', 'attendance'])).toBe(11000);
+  });
+
+  it('lists modules whose dependencies are missing', () => {
+    expect(invalidModuleSelection(['core', 'team', 'payroll'])).toEqual([
+      { module: 'payroll', missing: ['attendance'] },
+    ]);
+    expect(invalidModuleSelection(['core', 'team', 'attendance', 'payroll'])).toEqual([]);
   });
 });

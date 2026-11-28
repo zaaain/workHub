@@ -12,9 +12,14 @@ export const PERMISSIONS = {
   },
   platform: {
     readCompanies: 'companies:read',
-    readPlans: 'plans:read',
+    writeCompanies: 'companies:write',
+    manageModules: 'modules:manage',
+    readBilling: 'billing:read',
+    writeBilling: 'billing:write',
   },
   team: {
+    users: 'users:read',
+    writeUsers: 'users:write',
     read: 'team:read',
     write: 'team:write',
   },

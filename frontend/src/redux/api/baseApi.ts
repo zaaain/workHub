@@ -10,6 +10,6 @@ import { createBaseQuery } from './baseQuery';
 export const baseApi = createApi({
   reducerPath: 'api',
   baseQuery: createBaseQuery(),
-  tagTypes: ['Session', 'Company', 'User'],
+  tagTypes: ['Session', 'Company', 'User', 'Invoice', 'Attendance', 'Dashboard'],
   endpoints: () => ({}),
 });

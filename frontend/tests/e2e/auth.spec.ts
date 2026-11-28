@@ -1,15 +1,23 @@
 import { expect, test } from '@playwright/test';
 
-import { ACCOUNTS, login, submitLogin } from './fixtures';
+import { ACCOUNTS, login, logout, submitLogin } from './fixtures';
 
-test.describe('login lands each role on its portal', () => {
+test.describe('each demo account lands on its portal', () => {
   for (const account of ACCOUNTS) {
     test(`${account.email} -> ${account.portal}`, async ({ page }) => {
       await login(page, account.email);
       await expect(page).toHaveURL(new RegExp(`${account.portal}$`));
-      await expect(page.getByTestId('dashboard-role')).toHaveText(account.role);
+      await expect(
+        page.getByRole('heading', { name: `Welcome back, ${account.name}` }),
+      ).toBeVisible();
     });
   }
+});
+
+test('the login page offers exactly three demo accounts', async ({ page }) => {
+  await page.goto('/login');
+  const demo = page.getByRole('region', { name: 'Demo accounts' });
+  await expect(demo.getByRole('button')).toHaveCount(3);
 });
 
 test('wrong password shows an error and stays on /login', async ({ page }) => {
@@ -26,45 +34,43 @@ test('client-side validation', async ({ page }) => {
 });
 
 test('deep link while signed out redirects to login, then back after sign in', async ({ page }) => {
-  await page.goto('/app/hr');
-  await expect(page).toHaveURL(/\/login\?redirect=%2Fapp%2Fhr$/);
-  await submitLogin(page, 'hr@acme.test');
-  await expect(page).toHaveURL(/\/app\/hr$/);
-  await expect(page.getByRole('heading', { name: 'HR', exact: true })).toBeVisible();
+  await page.goto('/app/team');
+  await expect(page).toHaveURL(/\/login\?redirect=%2Fapp%2Fteam$/);
+  await submitLogin(page, 'admin@acme.test');
+  await expect(page).toHaveURL(/\/app\/team$/);
+  await expect(page.getByRole('heading', { name: 'Team Members' })).toBeVisible();
 });
 
 test('session survives a reload (refresh + me bootstrap)', async ({ page }) => {
-  await login(page, 'lead@acme.test');
+  await login(page, 'admin@acme.test');
   await expect(page).toHaveURL(/\/app$/);
   await page.reload();
-  await expect(page.getByTestId('dashboard-role')).toHaveText('TEAM_LEAD');
   await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole('heading', { name: 'Welcome back, Ayesha' })).toBeVisible();
 });
 
 test('company brand colour is applied to --primary', async ({ page }) => {
-  await login(page, 'admin@beta.test');
-  await expect(page.getByTestId('dashboard-role')).toBeVisible();
+  await login(page, 'admin@acme.test');
+  await expect(page.getByTestId('topbar-company')).toHaveText('Acme Corporation');
   const primary = await page.evaluate(() =>
     document.documentElement.style.getPropertyValue('--primary'),
   );
-  expect(primary).toBe('#c026d3');
+  expect(primary).toBe('#0284c7');
 });
 
 test('logout returns to a clean login page', async ({ page }) => {
   await login(page, 'employee@acme.test');
   await expect(page).toHaveURL(/\/me$/);
-  await page.getByTestId('user-menu-trigger').click();
-  await page.getByTestId('logout').click();
-  await expect(page).toHaveURL(/\/login$/);
+  await logout(page);
   await page.goto('/me');
   await expect(page).toHaveURL(/\/login\?redirect=%2Fme$/);
 });
 
 test('forgot and reset password (UI only)', async ({ page }) => {
   await page.goto('/forgot-password');
-  await page.getByLabel('Email').fill('hr@acme.test');
+  await page.getByLabel('Email').fill('employee@acme.test');
   await page.getByRole('button', { name: 'Send reset link' }).click();
-  await expect(page.getByRole('status')).toContainText('hr@acme.test');
+  await expect(page.getByRole('status')).toContainText('employee@acme.test');
 
   await page.goto('/reset-password?token=abc');
   await page.getByLabel('New password', { exact: true }).fill('NewPassword@1');

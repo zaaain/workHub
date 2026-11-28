@@ -28,18 +28,23 @@ cp .env.example .env.local
 pnpm dev                              # http://localhost:5173
 ```
 
-Sign in with any demo account; every password is **`Password@123`**. The login page also has one-click demo buttons outside production.
+Sign in with one of the **three demo accounts** (one per portal); the password is **`Password@123`**. The login page has one-click demo buttons outside production.
 
-| Email                     | Role          | Lands on | Notes                                  |
-| ------------------------- | ------------- | -------- | -------------------------------------- |
-| `superadmin@workhub.test` | SUPER_ADMIN   | `/admin` |                                        |
-| `support@workhub.test`    | SUPPORT       | `/admin` | read-only, no Plans page               |
-| `admin@acme.test`         | COMPANY_ADMIN | `/app`   | Acme: all 7 modules, blue brand        |
-| `hr@acme.test`            | HR_MANAGER    | `/app`   |                                        |
-| `accounts@acme.test`      | ACCOUNTANT    | `/app`   |                                        |
-| `lead@acme.test`          | TEAM_LEAD     | `/app`   |                                        |
-| `employee@acme.test`      | EMPLOYEE      | `/me`    |                                        |
-| `admin@beta.test`         | COMPANY_ADMIN | `/app`   | Beta: only Team + Tasks, magenta brand |
+| Email                     | Role          | Lands on | What you can do                                                             |
+| ------------------------- | ------------- | -------- | --------------------------------------------------------------------------- |
+| `superadmin@workhub.test` | SUPER_ADMIN   | `/admin` | register companies, switch modules on/off, see who paid, mark invoices paid |
+| `admin@acme.test`         | COMPANY_ADMIN | `/app`   | dashboard stats, add/edit users, company attendance, profile + password     |
+| `employee@acme.test`      | EMPLOYEE      | `/me`    | check in/out, own attendance history, profile + password                    |
+
+Everything else in the seed (Beta, Gamma and Delta companies, other Acme staff) is data only and cannot sign in. Users you create in the UI can sign in with the password you set: register a company in `/admin` and sign in as its admin, or add a user in `/app/team` and sign in as them.
+
+### The complete flow
+
+1. **Super Admin (`/admin`)** registers a company together with its first admin user and picks its modules. Each module has a monthly price (`MODULE_PRICES` in the contracts) and the bill is the sum. Module dependencies are enforced (Payroll needs Team + Attendance). The company page switches modules on/off and suspends/activates the company; **Billing** shows every invoice (paid / due / overdue) and records payments.
+2. **Company portal (`/app`)**: `POST /auth/login` returns the token, the user, their permissions and their company with its `enabledModules`. The sidebar is built from those, so a company only ever sees its own modules and its own data. The company admin sees dashboard stats (users, present/late/absent today, last 7 working days), manages users (create, edit role/status, deactivate) and sees company-wide attendance.
+3. **Employee portal (`/me`)**: check in / check out, monthly stats and history, and profile + password change (the profile page is shared by all portals).
+
+Mock data is kept in `localStorage` (`workhub.mock.db`), so what you create survives a reload. Reset it with `POST /api/dev/reset-db` or by clearing that key.
 
 The UI kit lives at **`/dev/ui`** (only when `VITE_APP_ENV=local`).
 
@@ -268,8 +273,8 @@ Env files in `frontend/`:
 
 What the tests cover:
 
-- **Unit tests:** `authSlice`/`tenantSlice`, `baseQuery` (headers, single-flight refresh, retry once, logout on failure, error normalisation), `buildRoutes`, every guard and `<Can>`, env validation, branding, schemas, MSW handlers, DataTable and NavLinks.
-- **E2E:** every seeded role lands on the right portal; an employee opening `/app/...` gets 403; `admin@beta.test` opening a disabled module sees the Upgrade page. Also deep-link redirect, session restore on reload, logout, forgot/reset, responsive layouts at three widths, and Urdu/RTL.
+- **Unit tests:** `authSlice`/`tenantSlice`, `baseQuery` (headers, single-flight refresh, retry once, logout on failure, error normalisation), `buildRoutes`, every guard and `<Can>`, env validation, branding, schemas, date utils, module pricing/dependencies, DataTable and NavLinks. The mock API tests cover the business rules: only the demo accounts sign in, tenant isolation, company registration, module dependencies, suspension, invoices, user creation, check-in/out, profile and password.
+- **E2E:** each demo account lands on its portal; 403 for other portals; deep-link redirect, session restore on reload, logout, forgot/reset. Full flows: Super Admin registers a company → its admin signs in and only sees its modules (Upgrade page for the rest); marking an invoice as paid; company admin adds a user → that user signs in and checks in/out; profile update and password change. Plus responsive layouts and Urdu/RTL.
 
 ---
 
@@ -299,7 +304,7 @@ Example: building the **HR** module's company page.
 
 3. **API + state:** add `redux/containers/hr/hrApi.ts` with `baseApi.injectEndpoints`, plus `hrSlice.ts` if the module needs client state (register the slice in `redux/store/index.ts`). New cache tags go in `redux/api/baseApi.ts` (`tagTypes`).
 4. **Forms:** Zod schemas go in `schemas/hr.ts`.
-5. **Mocks:** add handlers in `src/mocks/handlers.ts` (or a `mocks/hr.ts` spread into it). Responses must match the contract DTOs, because the backend implements the same contract.
+5. **Mocks:** add a `src/mocks/handlers/hr.ts` and spread it into `mocks/handlers/index.ts`; use `guard(request, { company: true, module: 'hr', permission: … })` so it behaves like the backend. Responses must match the contract DTOs, because the backend implements the same contract.
 6. **i18n:** add keys to `i18n/en.json` and `i18n/ur.json`.
 7. **Permissions and endpoints:** add new permission strings to `src/types/contracts/permissions.ts` and to `constants/permissions.ts`. Add new endpoints to `contracts/dto.ts` + `contracts/api.ts` first, then type the mock with `satisfies ApiResponse<'GET /path'>`. Make the same contract change in the backend and bump `CONTRACTS_VERSION`.
 8. **Tests:** add a case to `routes/buildRoutes.test.tsx` for the new access rules, plus unit tests next to the pages.
@@ -311,7 +316,8 @@ A **brand-new module key** additionally needs `MODULE_KEYS` / `SELLABLE_MODULE_K
 ## Roadmap / TODO (next phases)
 
 - Build the business modules (Team, HR, Attendance, Payroll, Tasks, Comms, Accounting) as pages registered in `routes/routes.ts`.
-- Super Admin: company registration, plans and per-company module toggles (forms + mocks).
+- Backend: implement the same endpoints (`types/contracts/api.ts`) module by module, then switch each one off mocks.
+- Super Admin: audit log viewer, editable module prices, payment reminders.
 - Tenant resolution for `VITE_TENANT_MODE=subdomain|path` (currently the tenant comes from the session).
 - Real-time (`VITE_SOCKET_URL`) notifications (toasts via `notify` in `components/common/Toast.tsx`).
 - Sentry transport for `logger` (wire `VITE_SENTRY_DSN`).

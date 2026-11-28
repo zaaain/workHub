@@ -19,7 +19,14 @@
     "collapse": "Collapse",
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "save": "Save changes",
+    "saved": "Changes saved.",
+    "actions": "Actions",
+    "all": "All",
+    "optional": "Optional",
+    "viewAll": "View all",
+    "errorCode": "Error {{status}}"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -60,6 +67,11 @@
       "passwordMin": "Must be at least 8 characters",
       "passwordStrength": "Use upper and lower case letters, a number and a symbol",
       "passwordMismatch": "Passwords do not match"
+    },
+    "demo": {
+      "admin": "Super Admin",
+      "company": "Company Admin (Acme)",
+      "employee": "Employee (Acme)"
     }
   },
   "portal": {
@@ -70,7 +82,6 @@
   "nav": {
     "dashboard": "Dashboard",
     "companies": "Companies",
-    "plans": "Plans",
     "team": "Team Members",
     "hr": "HR",
     "attendance": "Attendance",
@@ -84,19 +95,11 @@
     "core": "Core",
     "leave": "Leave",
     "payslips": "Payslips",
-    "chat": "Chat"
+    "chat": "Chat",
+    "billing": "Billing"
   },
   "dashboard": {
-    "welcome": "Welcome back, {{name}}",
-    "subtitle": "Here is your session as the app sees it.",
-    "user": "Signed-in user",
-    "role": "Role",
-    "permissions": "Permissions",
-    "modules": "Enabled modules",
-    "company": "Company",
-    "noCompany": "Platform account (no company)",
-    "noModules": "No modules enabled",
-    "navigation": "Navigation built for you"
+    "welcome": "Welcome back, {{name}}"
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -118,5 +121,239 @@
   "placeholder": {
     "title": "Coming soon",
     "body": "This area will be built in a later phase."
+  },
+  "status": {
+    "active": "Active",
+    "trial": "Trial",
+    "suspended": "Suspended",
+    "paid": "Paid",
+    "due": "Due",
+    "overdue": "Overdue",
+    "none": "Not billed",
+    "present": "Present",
+    "late": "Late",
+    "absent": "Absent",
+    "leave": "On leave",
+    "inactive": "Inactive"
+  },
+  "roles": {
+    "SUPER_ADMIN": "Super Admin",
+    "SUPPORT": "Support",
+    "COMPANY_ADMIN": "Company Admin",
+    "HR_MANAGER": "HR Manager",
+    "ACCOUNTANT": "Accountant",
+    "TEAM_LEAD": "Team Lead",
+    "EMPLOYEE": "Employee"
+  },
+  "validation": {
+    "nameMin": "Must be at least 2 characters",
+    "nameMax": "Must be 80 characters or fewer",
+    "phoneInvalid": "Enter a valid phone number",
+    "slugMin": "Must be at least 2 characters",
+    "slugMax": "Must be 30 characters or fewer",
+    "slugFormat": "Use lowercase letters, numbers and dashes",
+    "colorFormat": "Pick a colour",
+    "moduleDependencies": "Some modules need other modules switched on (see the warnings above).",
+    "roleRequired": "Choose a role",
+    "passwordReused": "Choose a password you haven't used before"
+  },
+  "admin": {
+    "dashboard": {
+      "subtitle": "How the platform is doing today.",
+      "companies": "Companies",
+      "companiesHint": "{{active}} active · {{trial}} trial · {{suspended}} suspended",
+      "mrr": "Monthly revenue",
+      "mrrHint": "From active companies' modules",
+      "outstanding": "Outstanding",
+      "overdueHint_one": "{{count}} overdue invoice",
+      "overdueHint_other": "{{count}} overdue invoices",
+      "users": "Company users",
+      "usersHint": "Active users across all companies",
+      "revenue": "Revenue",
+      "revenueHint": "Billed per month: collected vs unpaid (last 6 months)",
+      "collected": "Collected",
+      "unpaid": "Unpaid",
+      "adoption": "Module adoption",
+      "adoptionHint": "Companies (not suspended) using each module",
+      "recent": "Recently registered"
+    },
+    "companies": {
+      "subtitle": "Every company on the platform, its modules and its billing.",
+      "register": "Register company",
+      "search": "Search companies…",
+      "name": "Company",
+      "status": "Status",
+      "modules": "Modules",
+      "users": "Users",
+      "fee": "Monthly fee",
+      "billing": "Billing",
+      "created": "Registered",
+      "empty": "No companies found"
+    },
+    "register": {
+      "title": "Register a company",
+      "subtitle": "Create the company, choose its modules and set up its first admin.",
+      "company": "Company",
+      "name": "Company name",
+      "slug": "Slug",
+      "slugHint": "Lowercase letters, numbers and dashes. Must be unique.",
+      "color": "Brand colour",
+      "status": "Status",
+      "statusTrial": "Trial (not billed yet)",
+      "statusActive": "Active (billed monthly)",
+      "admin": "Company admin",
+      "adminHint": "The company's first user. They sign in to the Company portal with this email and password.",
+      "adminName": "Full name",
+      "adminEmail": "Email",
+      "adminPassword": "Password",
+      "submit": "Register company",
+      "success": "{{name}} registered."
+    },
+    "modules": {
+      "title": "Modules",
+      "hint": "Core is always included and free. The company pays monthly for the modules you switch on.",
+      "needs": "Needs {{modules}}",
+      "total": "Monthly bill",
+      "describe": {
+        "team": "Users, roles and team members",
+        "hr": "Employee records and leave",
+        "attendance": "Check-in / check-out and reports",
+        "payroll": "Salaries and payslips",
+        "tasks": "Task board for teams",
+        "comms": "Announcements and chat",
+        "accounting": "Ledger, expenses and reports"
+      }
+    },
+    "company": {
+      "back": "All companies",
+      "overview": "Overview",
+      "slug": "Slug",
+      "admin": "Admin",
+      "modulesHint": "Switch modules on or off. The bill updates for this month; users see the change at their next sign-in.",
+      "saveModules": "Save modules",
+      "modulesSaved": "Modules updated.",
+      "suspend": "Suspend",
+      "activate": "Activate",
+      "suspendTitle": "Suspend {{name}}?",
+      "suspendBody": "Its users will not be able to sign in until you activate it again.",
+      "activateTitle": "Activate {{name}}?",
+      "activateBody": "Its users can sign in again and the company is billed monthly.",
+      "suspended": "Company suspended.",
+      "activated": "Company activated."
+    },
+    "billing": {
+      "subtitle": "Monthly invoices per company. See who has paid and who hasn't.",
+      "invoices": "Invoices",
+      "company": "Company",
+      "period": "Month",
+      "amount": "Amount",
+      "due": "Due date",
+      "status": "Status",
+      "paidOn": "Paid {{date}}",
+      "markPaid": "Mark as paid",
+      "markPaidConfirm": "Record payment of {{amount}} from {{company}} for {{period}}?",
+      "paid": "Invoice marked as paid.",
+      "empty": "No invoices",
+      "collected": "Collected this month",
+      "dueTotal": "Due",
+      "overdueTotal": "Overdue",
+      "overdueCount_one": "{{count}} invoice",
+      "overdueCount_other": "{{count}} invoices"
+    }
+  },
+  "company": {
+    "dashboard": {
+      "subtitle": "Here's what's happening at {{company}} today.",
+      "users": "Users",
+      "usersHint": "{{active}} active",
+      "present": "Present today",
+      "late": "Late today",
+      "absent": "Absent today",
+      "absentHint": "Includes people not checked in yet",
+      "chart": "Attendance",
+      "chartHint": "Last 7 working days",
+      "attendanceOff": "The Attendance module is not enabled for your company.",
+      "byRole": "Team by role",
+      "modules": "Your modules",
+      "modulesHint": "Ask WorkHub to switch on more modules.",
+      "weekend": "Today is a weekend"
+    },
+    "users": {
+      "subtitle": "Everyone in your company. Add people and manage their roles.",
+      "add": "Add user",
+      "search": "Search by name or email…",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "role": "Role",
+      "status": "Status",
+      "joined": "Joined",
+      "password": "Password",
+      "passwordHint": "They can change it after signing in.",
+      "createTitle": "Add a user",
+      "createDesc": "They sign in with this email and password.",
+      "editTitle": "Edit {{name}}",
+      "created": "{{name}} added.",
+      "empty": "No users found",
+      "editHint": "Click a user to edit their details, role or status."
+    },
+    "attendance": {
+      "subtitle": "Who checked in, and when.",
+      "date": "Date",
+      "employee": "Employee",
+      "weekend": "No attendance on weekends.",
+      "empty": "No attendance for this day",
+      "leaveCount_one": "{{count}} on leave",
+      "leaveCount_other": "{{count}} on leave"
+    }
+  },
+  "attendance": {
+    "today": "Today",
+    "date": "Date",
+    "checkIn": "Check in",
+    "checkOut": "Check out",
+    "checkInAt": "Check-in",
+    "checkOutAt": "Check-out",
+    "worked": "Worked",
+    "notCheckedIn": "You haven't checked in yet.",
+    "checkedInSince": "Checked in at {{time}}. Don't forget to check out.",
+    "doneToday": "{{from}} – {{to}} ({{worked}})",
+    "seeYouTomorrow": "All done for today.",
+    "checkedIn": "Checked in at {{time}}.",
+    "checkedOut": "Checked out at {{time}}."
+  },
+  "employee": {
+    "dashboard": {
+      "subtitle": "Your day and your month at a glance.",
+      "present": "Present this month",
+      "late": "Late this month",
+      "absent": "Absent this month",
+      "leave_one": "{{count}} day on leave",
+      "leave_other": "{{count}} days on leave",
+      "hours": "Hours this month",
+      "week": "Hours worked",
+      "weekHint": "Last 7 working days"
+    },
+    "attendance": {
+      "subtitle": "Check in, check out and see your history.",
+      "history": "History",
+      "month": "Month",
+      "empty": "No attendance this month"
+    }
+  },
+  "profile": {
+    "subtitle": "Your personal details and password.",
+    "details": "Personal details",
+    "detailsHint": "Your name and phone are visible to your company.",
+    "name": "Full name",
+    "email": "Email",
+    "emailHint": "Contact your admin to change the email.",
+    "phone": "Phone",
+    "saved": "Profile updated.",
+    "password": "Password",
+    "passwordHint": "Use a strong password you don't use anywhere else.",
+    "currentPassword": "Current password",
+    "updatePassword": "Update password",
+    "passwordChanged": "Password updated."
   }
 }

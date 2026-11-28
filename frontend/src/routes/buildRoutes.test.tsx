@@ -34,6 +34,14 @@ function flatten(routes: RouteObject[]): FlatRoute[] {
   return [...out.values()];
 }
 
+/** Full paths of routes declared with `nav` (they carry a menu label in their handle). */
+function navPaths(routes: RouteObject[]): string[] {
+  return routes.flatMap((r) => {
+    const h = r.handle as RouteHandle | undefined;
+    return [...(h?.label ? [h.fullPath] : []), ...navPaths(r.children ?? [])];
+  });
+}
+
 function build(email: string) {
   const s = sessionFor(email);
   return buildRoutes(s.user, s.role, s.permissions, s.company?.enabledModules ?? []);
@@ -102,7 +110,13 @@ describe('buildRoutes', () => {
       });
     }
     expect(byPath(flat, '/app/team')).toMatchObject({ access: 'allowed', hasPage: true });
-    expect(menu.map((m) => m.to)).toEqual(['/app', '/app/team', '/app/tasks', '/app/settings']);
+    expect(menu.map((m) => m.to)).toEqual([
+      '/app',
+      '/app/team',
+      '/app/tasks',
+      '/app/profile',
+      '/app/settings',
+    ]);
   });
 
   it('company with all modules: admin sees every module and settings', () => {
@@ -116,6 +130,7 @@ describe('buildRoutes', () => {
       '/app/tasks',
       '/app/comms',
       '/app/accounting',
+      '/app/profile',
       '/app/settings',
     ]);
   });
@@ -154,16 +169,17 @@ describe('buildRoutes', () => {
     expect(byPath(flatten(routes), '/app/x')?.access).toBe('forbidden-role');
   });
 
-  it('platform roles: SUPPORT cannot open plans, SUPER_ADMIN can', () => {
-    expect(byPath(flatten(build('support@workhub.test').routes), '/admin/plans')?.access).toBe(
-      'forbidden-role',
-    );
-    expect(byPath(flatten(build('superadmin@workhub.test').routes), '/admin/plans')?.access).toBe(
-      'allowed',
-    );
-    expect(build('support@workhub.test').menu.map((m) => m.to)).toEqual([
+  it('platform roles: SUPPORT can read companies but not register one; SUPER_ADMIN can', () => {
+    const support = flatten(build('support@workhub.test').routes);
+    expect(byPath(support, '/admin/companies/:id')?.access).toBe('allowed');
+    expect(byPath(support, '/admin/companies/new')?.access).toBe('forbidden-permission');
+    const superAdmin = flatten(build('superadmin@workhub.test').routes);
+    expect(byPath(superAdmin, '/admin/companies/new')?.access).toBe('allowed');
+    expect(build('superadmin@workhub.test').menu.map((m) => m.to)).toEqual([
       '/admin',
       '/admin/companies',
+      '/admin/billing',
+      '/admin/profile',
     ]);
   });
 
@@ -173,7 +189,7 @@ describe('buildRoutes', () => {
     expect(menu).toEqual([]);
   });
 
-  it('every menu item points at an allowed route with a page, and vice versa', () => {
+  it('every menu item points at an allowed route with a page, and every allowed nav route is in the menu', () => {
     for (const email of [
       'admin@acme.test',
       'hr@acme.test',
@@ -187,7 +203,11 @@ describe('buildRoutes', () => {
       const { routes, menu } = build(email);
       const allowed = flatten(routes).filter((r) => r.access === 'allowed');
       expect(allowed.every((r) => r.hasPage)).toBe(true);
-      expect(new Set(menu.map((m) => m.to))).toEqual(new Set(allowed.map((r) => r.fullPath)));
+      // Pages without `nav` (e.g. /admin/companies/:id) are reachable but not in the menu.
+      const withNav = new Set(navPaths(routes));
+      expect(new Set(menu.map((m) => m.to))).toEqual(
+        new Set(allowed.map((r) => r.fullPath).filter((p) => withNav.has(p))),
+      );
     }
   });
 

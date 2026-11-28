@@ -24,11 +24,11 @@ A module is usable only when it **and all of its dependencies** are enabled (`is
 
 ### Portals and roles (one frontend, three portals)
 
-| Portal   | Roles                                                    | Purpose                                                   |
-| -------- | -------------------------------------------------------- | --------------------------------------------------------- |
-| `/admin` | `SUPER_ADMIN`, `SUPPORT`                                 | register companies, plans, enable modules, billing, audit |
-| `/app`   | `COMPANY_ADMIN`, `HR_MANAGER`, `ACCOUNTANT`, `TEAM_LEAD` | run the company                                           |
-| `/me`    | `EMPLOYEE`                                               | check-in, payslips, leave, tasks, chat                    |
+| Portal   | Roles                                                    | Purpose                                            |
+| -------- | -------------------------------------------------------- | -------------------------------------------------- |
+| `/admin` | `SUPER_ADMIN`, `SUPPORT`                                 | register companies, enable modules, billing, audit |
+| `/app`   | `COMPANY_ADMIN`, `HR_MANAGER`, `ACCOUNTANT`, `TEAM_LEAD` | run the company                                    |
+| `/me`    | `EMPLOYEE`                                               | check-in, payslips, leave, tasks, chat             |
 
 The UI is fully responsive:
 
@@ -129,7 +129,9 @@ One import alias: `@/` = `src/` (e.g. `@/components/common/Button`). Component f
 4. **Redux / API:** one folder per domain in `redux/containers/<domain>/` holding its slice and its endpoints (`baseApi.injectEndpoints`). Register new slices in `redux/store/index.ts`.
    - Types come from `@/types/contracts`. Add the endpoint to `contracts/api.ts` and `contracts/dto.ts` first, mirrored in the backend.
    - Every mock response must be typed with `satisfies ApiResponse<'METHOD /path'>`.
-5. **Pages and components:** a screen goes in `pages/<portal>/…` (default export); page-only pieces may sit next to it; anything reused goes in `components/common/`.
+   - Mock handlers live in `mocks/handlers/` (auth, admin, company, employee); `guard()` there mirrors the backend guard chain (Auth → Tenant → Module → Permission), so company endpoints only ever see the caller's own company.
+5. **Pages and components:** a screen goes in `pages/<portal>/…` (default export); page-only pieces may sit next to it; anything reused goes in `components/common/`. A page used by several portals (e.g. `ProfilePage`) goes in `pages/common/`.
+   - **Forms:** every form uses react-hook-form with `zodResolver(<schema>)` and uncontrolled inputs (`{...register('field')}`): `Input`, `NativeSelect`, `Checkbox`. Schemas live in `schemas/`, with i18n keys as messages. Show server errors with `applyServerErrors(error, setError, fields)` and `<FormAlert message={errors.root?.message} />`. Read live values with `useWatch`, not `watch`.
 6. **Mocks:** MSW handlers simulate delay and 401/403/422/500. Seed data lives in `mocks/db/`. Mocks must follow the contracts exactly.
 7. **UI:**
    - Use the semantic tokens (`bg-primary`, `text-muted-foreground`, …), never raw colours.
@@ -164,10 +166,14 @@ pnpm docker:build      # Nginx image; docker compose up --build → http://local
 pnpm contracts:check   # diff contracts with ../backend/src/common/contracts
 ```
 
-Demo accounts:
+Demo accounts (password `Password@123`) — exactly one per portal:
 
-- `superadmin@workhub.test`, `support@workhub.test`
-- Acme company: `admin@acme.test`, `hr@acme.test`, `accounts@acme.test`, `lead@acme.test`, `employee@acme.test`
-- Beta company: `admin@beta.test` (core, team, tasks, plus payroll that is locked because attendance is off)
+- `superadmin@workhub.test` → `/admin` (Super Admin: companies, modules, billing)
+- `admin@acme.test` → `/app` (Company Admin of Acme: users, attendance, all modules)
+- `employee@acme.test` → `/me` (Employee of Acme: check-in, attendance, profile)
+
+Other seeded users and companies (Beta, Gamma, Delta) are data only: they cannot sign in. Users created in the UI (a new company's admin, a new employee) can sign in with the password set for them.
+
+Mock data lives in `src/mocks/db/` and is saved in `localStorage` (`workhub.mock.db`), so it survives a reload. Reset it with `POST /api/dev/reset-db` or by clearing that key. Tests never persist it.
 
 To work against the real backend: set `VITE_USE_MOCKS=false`. The Vite dev server proxies `/api` and `/socket.io` to `DEV_API_PROXY_TARGET` (default `http://localhost:3000`).

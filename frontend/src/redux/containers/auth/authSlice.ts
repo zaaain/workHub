@@ -42,6 +42,10 @@ const authSlice = createSlice({
     checking(state) {
       state.status = 'checking';
     },
+    /** The signed-in user changed their profile (name, phone, …). */
+    profileUpdated(state, { payload }: PayloadAction<UserDto>) {
+      state.user = payload;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -78,7 +82,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { bootstrapFailed, checking } = authSlice.actions;
+export const { bootstrapFailed, checking, profileUpdated } = authSlice.actions;
 export const {
   selectAuth,
   selectAuthStatus,

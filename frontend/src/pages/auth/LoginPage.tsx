@@ -15,15 +15,11 @@ import { toApiError } from '@/redux/api/errors';
 import { useLoginMutation } from '@/redux/containers/auth/authApi';
 import { loginSchema, type LoginValues } from '@/schemas/auth';
 
+/** One demo account per portal (dev/staging only). */
 const DEMO_ACCOUNTS = [
-  ['superadmin@workhub.test', 'Super Admin'],
-  ['support@workhub.test', 'Support'],
-  ['admin@acme.test', 'Acme · Admin'],
-  ['hr@acme.test', 'Acme · HR'],
-  ['accounts@acme.test', 'Acme · Accountant'],
-  ['lead@acme.test', 'Acme · Team Lead'],
-  ['employee@acme.test', 'Acme · Employee'],
-  ['admin@beta.test', 'Beta · Admin'],
+  ['superadmin@workhub.test', 'auth.demo.admin'],
+  ['admin@acme.test', 'auth.demo.company'],
+  ['employee@acme.test', 'auth.demo.employee'],
 ] as const;
 
 export default function LoginPage() {
@@ -121,7 +117,7 @@ export default function LoginPage() {
                   setValue('password', 'Password@123', { shouldValidate: true });
                 }}
               >
-                {label}
+                {t(label)}
               </Button>
             ))}
           </div>

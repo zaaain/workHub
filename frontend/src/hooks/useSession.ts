@@ -31,10 +31,3 @@ export function usePortalShell(
     };
   }, [user, role, company, branding, portal, signOut, t]);
 }
-
-/** Session data for the placeholder dashboards. */
-export function useSessionSummary() {
-  const { user, role, permissions } = useAuth();
-  const { company, enabledModules } = useTenant();
-  return { user, role, permissions, enabledModules, companyName: company?.name ?? null };
-}

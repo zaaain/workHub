@@ -14,7 +14,7 @@ import {
   Calculator,
   CalendarCheck,
   CalendarDays,
-  CreditCard,
+  Receipt,
   LayoutDashboard,
   MessagesSquare,
   Settings,
@@ -29,6 +29,8 @@ import type { LazyPage, PortalDefinition, RouteManifest } from '@/types/routes';
 
 // Module pages are placeholders until each module is built (see the roadmap in CLAUDE.md).
 const placeholder: LazyPage = () => import('@/components/common/PlaceholderPage');
+// "My profile" is the same page in every portal.
+const profile: LazyPage = () => import('@/pages/common/ProfilePage');
 
 /* -------------------------------------------------------------------------------------------- */
 /* Public pages (no login needed). Signed-in users are redirected away from the auth pages.      */
@@ -75,16 +77,33 @@ export const ADMIN_ROUTES: RouteManifest[] = [
     path: 'companies',
     portal: 'admin',
     permission: P.platform.readCompanies,
-    lazy: () => import('@/pages/admin/CompaniesPage'),
+    lazy: () => import('@/pages/admin/companies/CompaniesPage'),
     nav: { label: 'nav.companies', icon: Building2, order: 10, primary: true },
   },
   {
-    path: 'plans',
+    path: 'companies/new',
     portal: 'admin',
-    roles: ['SUPER_ADMIN'],
-    permission: P.platform.readPlans,
-    lazy: placeholder,
-    nav: { label: 'nav.plans', icon: CreditCard, order: 20, primary: true },
+    permission: P.platform.writeCompanies,
+    lazy: () => import('@/pages/admin/companies/RegisterCompanyPage'),
+  },
+  {
+    path: 'companies/:id',
+    portal: 'admin',
+    permission: P.platform.readCompanies,
+    lazy: () => import('@/pages/admin/companies/CompanyDetailPage'),
+  },
+  {
+    path: 'billing',
+    portal: 'admin',
+    permission: P.platform.readBilling,
+    lazy: () => import('@/pages/admin/billing/BillingPage'),
+    nav: { label: 'nav.billing', icon: Receipt, order: 20, primary: true },
+  },
+  {
+    path: 'profile',
+    portal: 'admin',
+    lazy: profile,
+    nav: { label: 'nav.profile', icon: UserRound, order: 900 },
   },
 ];
 
@@ -103,8 +122,8 @@ export const COMPANY_ROUTES: RouteManifest[] = [
     path: 'team',
     portal: 'app',
     module: 'team',
-    permission: P.team.read,
-    lazy: placeholder,
+    permission: P.team.users,
+    lazy: () => import('@/pages/company/users/UsersPage'),
     nav: { label: 'nav.team', icon: Users, order: 10, primary: true },
   },
   {
@@ -120,7 +139,7 @@ export const COMPANY_ROUTES: RouteManifest[] = [
     portal: 'app',
     module: 'attendance',
     permission: P.attendance.read,
-    lazy: placeholder,
+    lazy: () => import('@/pages/company/AttendancePage'),
     nav: { label: 'nav.attendance', icon: CalendarCheck, order: 30, primary: true },
   },
   {
@@ -156,6 +175,13 @@ export const COMPANY_ROUTES: RouteManifest[] = [
     nav: { label: 'nav.accounting', icon: Calculator, order: 70 },
   },
   {
+    path: 'profile',
+    portal: 'app',
+    permission: P.core.profile,
+    lazy: profile,
+    nav: { label: 'nav.profile', icon: UserRound, order: 900 },
+  },
+  {
     path: 'settings',
     portal: 'app',
     roles: ['COMPANY_ADMIN'],
@@ -181,7 +207,7 @@ export const EMPLOYEE_ROUTES: RouteManifest[] = [
     portal: 'me',
     module: 'attendance',
     permission: P.attendance.self,
-    lazy: placeholder,
+    lazy: () => import('@/pages/employee/AttendancePage'),
     nav: { label: 'nav.attendance', icon: CalendarCheck, order: 10, primary: true },
   },
   {
@@ -220,7 +246,7 @@ export const EMPLOYEE_ROUTES: RouteManifest[] = [
     path: 'profile',
     portal: 'me',
     permission: P.core.profile,
-    lazy: placeholder,
+    lazy: profile,
     nav: { label: 'nav.profile', icon: UserRound, order: 40, primary: true },
   },
 ];
