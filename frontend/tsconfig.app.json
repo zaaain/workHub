@@ -1,0 +1,19 @@
+{
+  "extends": "@workhub/tsconfig/react.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"],
+    "paths": {
+      "@app/*": ["./src/app/*"],
+      "@shared/*": ["./src/shared/*"],
+      "@features/*": ["./src/features/*"],
+      "@modules/*": ["./src/modules/*"],
+      "@portals/*": ["./src/portals/*"],
+      "@mocks/*": ["./src/mocks/*"],
+      "@i18n/*": ["./src/i18n/*"]
+    }
+  },
+  "include": ["src"]
+}

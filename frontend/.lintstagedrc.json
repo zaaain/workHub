@@ -1,6 +1,6 @@
 {
   "apps/web/**/*.{ts,tsx}": [
-    "pnpm --filter @workhub/web exec eslint --fix --max-warnings=0",
+    "pnpm --filter @workhub/web exec eslint --fix --no-warn-ignored --max-warnings=0",
     "prettier --write"
   ],
   "packages/**/*.{ts,tsx,js}": ["prettier --write"],
