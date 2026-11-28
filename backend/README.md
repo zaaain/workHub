@@ -36,7 +36,7 @@ The whole stack in containers (migrations + API): `docker compose --profile app 
 | `test:e2e`                               | HTTP e2e tests with Supertest (`test/*.e2e-spec.ts`); the database tests run when Postgres is reachable |
 | `db:migrate` / `db:deploy` / `db:studio` | `prisma migrate dev` / `migrate deploy` / Prisma Studio                                                 |
 | `openapi:export`                         | build, then write `openapi.json` (CI uploads it as an artifact)                                         |
-| `contracts:check`                        | diff `src/common/contracts` against `../frontend/src/types/contracts`                            |
+| `contracts:check`                        | diff `src/common/contracts` against `../frontend/src/types/contracts`                                   |
 | `docker:build`                           | runtime image (`--target migrate` builds the migration image)                                           |
 
 ## Stack and version notes

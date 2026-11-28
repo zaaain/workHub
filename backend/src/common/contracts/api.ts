@@ -6,15 +6,29 @@
  */
 
 import type {
+  AdminCompanyDetailDto,
   AdminCompanyDto,
-  HealthResponseDto,
+  AttendanceRecordDto,
+  ChangePasswordRequestDto,
+  CompanyDashboardDto,
+  CompanyUserDto,
+  CreateUserRequestDto,
+  EmployeeDashboardDto,
   ForgotPasswordRequestDto,
+  HealthResponseDto,
+  InvoiceDto,
   LoginRequestDto,
   LoginResponseDto,
   MeResponseDto,
   OkResponseDto,
+  PlatformDashboardDto,
   RefreshResponseDto,
+  RegisterCompanyRequestDto,
   ResetPasswordRequestDto,
+  UpdateCompanyRequestDto,
+  UpdateProfileRequestDto,
+  UpdateUserRequestDto,
+  UserDto,
 } from './dto.js';
 
 /**
@@ -31,7 +45,41 @@ export interface ApiContract {
   'POST /auth/logout': { body: undefined; response: undefined };
   'POST /auth/forgot-password': { body: ForgotPasswordRequestDto; response: OkResponseDto };
   'POST /auth/reset-password': { body: ResetPasswordRequestDto; response: OkResponseDto };
+
+  // profile (any signed-in user)
+  'PATCH /profile': { body: UpdateProfileRequestDto; response: UserDto };
+  /** 422 `WRONG_PASSWORD` (fields.currentPassword) if the current password is wrong. */
+  'POST /profile/change-password': { body: ChangePasswordRequestDto; response: OkResponseDto };
+
+  // company portal (scoped to the caller's company; needs the module + permission)
+  'GET /dashboard/company': { body: undefined; response: CompanyDashboardDto };
+  'GET /users': { body: undefined; response: CompanyUserDto[] };
+  /** 409 `EMAIL_TAKEN` (fields.email) if the email is already used. */
+  'POST /users': { body: CreateUserRequestDto; response: CompanyUserDto };
+  'PATCH /users/:id': { body: UpdateUserRequestDto; response: CompanyUserDto };
+  /** Query: `?date=YYYY-MM-DD` (default today). Every user of the company for that day. */
+  'GET /attendance': { body: undefined; response: AttendanceRecordDto[] };
+
+  // employee portal (the caller's own data)
+  'GET /dashboard/me': { body: undefined; response: EmployeeDashboardDto };
+  /** Query: `?month=YYYY-MM` (default this month). */
+  'GET /attendance/me': { body: undefined; response: AttendanceRecordDto[] };
+  /** 409 `ALREADY_CHECKED_IN`. */
+  'POST /attendance/check-in': { body: undefined; response: AttendanceRecordDto };
+  /** 409 `NOT_CHECKED_IN` / `ALREADY_CHECKED_OUT`. */
+  'POST /attendance/check-out': { body: undefined; response: AttendanceRecordDto };
+
+  // platform (SUPER_ADMIN / SUPPORT)
+  'GET /admin/dashboard': { body: undefined; response: PlatformDashboardDto };
   'GET /admin/companies': { body: undefined; response: AdminCompanyDto[] };
+  /** 409 `SLUG_TAKEN` / `EMAIL_TAKEN`; 422 `MODULE_DEPENDENCY` if a module's dependencies are missing. */
+  'POST /admin/companies': { body: RegisterCompanyRequestDto; response: AdminCompanyDetailDto };
+  'GET /admin/companies/:id': { body: undefined; response: AdminCompanyDetailDto };
+  /** 422 `MODULE_DEPENDENCY` if a module's dependencies are missing. */
+  'PATCH /admin/companies/:id': { body: UpdateCompanyRequestDto; response: AdminCompanyDetailDto };
+  /** Query: `?status=paid|due|overdue` (optional). Newest first. */
+  'GET /admin/invoices': { body: undefined; response: InvoiceDto[] };
+  'POST /admin/invoices/:id/pay': { body: undefined; response: InvoiceDto };
 }
 
 export type ApiRoute = keyof ApiContract;

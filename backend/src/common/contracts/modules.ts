@@ -68,3 +68,31 @@ export function isModuleActive(module: ModuleKey, enabled: readonly ModuleKey[])
   if (module === 'core') return true;
   return enabled.includes(module) && missingModuleDependencies(module, enabled).length === 0;
 }
+
+/**
+ * Monthly price per company for each sellable module, in PKR. `core` is free.
+ * A company's monthly bill is the sum of its enabled modules (see `monthlyFee`).
+ */
+export const MODULE_PRICES: Readonly<Record<SellableModuleKey, number>> = {
+  team: 5000,
+  hr: 8000,
+  attendance: 6000,
+  payroll: 10000,
+  tasks: 4000,
+  comms: 4000,
+  accounting: 12000,
+};
+
+/** Monthly bill for a set of enabled modules. */
+export function monthlyFee(enabled: readonly ModuleKey[]): number {
+  return enabled.reduce((sum, key) => sum + (key === 'core' ? 0 : MODULE_PRICES[key]), 0);
+}
+
+/** Enabled modules whose dependencies are missing (for validating a module selection). */
+export function invalidModuleSelection(
+  enabled: readonly ModuleKey[],
+): { module: ModuleKey; missing: ModuleKey[] }[] {
+  return enabled
+    .map((module) => ({ module, missing: missingModuleDependencies(module, enabled) }))
+    .filter((r) => r.missing.length > 0);
+}

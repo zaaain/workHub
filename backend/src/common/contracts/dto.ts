@@ -5,7 +5,7 @@
  * Long term the backend publishes an OpenAPI spec and the frontend generates these types from it.
  */
 
-import type { ModuleKey } from './modules.js';
+import type { ModuleKey, SellableModuleKey } from './modules.js';
 import type { Permission } from './permissions.js';
 import type { Role } from './roles.js';
 
@@ -14,6 +14,7 @@ export interface UserDto {
   name: string;
   email: string;
   avatarUrl?: string;
+  phone?: string;
 }
 
 export interface BrandingDto {
@@ -73,25 +74,173 @@ export interface OkResponseDto {
   ok: true;
 }
 
-// ---------------------------------------------------------------- platform (Super Admin)
+// ---------------------------------------------------------------- profile (any signed-in user)
 
-export const COMPANY_PLANS = ['starter', 'business', 'enterprise'] as const;
-export type CompanyPlan = (typeof COMPANY_PLANS)[number];
+export interface UpdateProfileRequestDto {
+  name: string;
+  phone?: string;
+}
+
+export interface ChangePasswordRequestDto {
+  currentPassword: string;
+  newPassword: string;
+}
+
+// ---------------------------------------------------------------- company users (tenant-scoped)
+
+export const USER_STATUSES = ['active', 'inactive'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
+
+/** A user of the caller's own company (`GET /users`). */
+export interface CompanyUserDto {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  role: Role;
+  status: UserStatus;
+  /** ISO date (YYYY-MM-DD). */
+  createdAt: string;
+}
+
+export interface CreateUserRequestDto {
+  name: string;
+  email: string;
+  phone?: string;
+  role: Role;
+  password: string;
+}
+
+export interface UpdateUserRequestDto {
+  name?: string;
+  phone?: string;
+  role?: Role;
+  status?: UserStatus;
+}
+
+// ---------------------------------------------------------------- attendance (tenant-scoped)
+
+export const ATTENDANCE_STATUSES = ['present', 'late', 'absent', 'leave'] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+
+export interface AttendanceRecordDto {
+  id: string;
+  userId: string;
+  userName: string;
+  /** ISO date (YYYY-MM-DD) in the company's timezone. */
+  date: string;
+  /** ISO date-time, or null if not checked in / out. */
+  checkIn: string | null;
+  checkOut: string | null;
+  status: AttendanceStatus;
+  minutesWorked: number;
+}
+
+// ---------------------------------------------------------------- dashboards
+
+export interface DailyAttendanceDto {
+  /** ISO date (YYYY-MM-DD). */
+  date: string;
+  present: number;
+  late: number;
+  absent: number;
+}
+
+/** `GET /dashboard/company`: the company portal's home page. */
+export interface CompanyDashboardDto {
+  totalUsers: number;
+  activeUsers: number;
+  presentToday: number;
+  lateToday: number;
+  absentToday: number;
+  last7Days: DailyAttendanceDto[];
+  usersByRole: { role: Role; count: number }[];
+}
+
+/** `GET /dashboard/me`: the employee portal's home page. */
+export interface EmployeeDashboardDto {
+  today: AttendanceRecordDto | null;
+  month: { present: number; late: number; absent: number; leave: number; minutesWorked: number };
+  last7Days: { date: string; minutesWorked: number; status: AttendanceStatus | null }[];
+}
+
+// ---------------------------------------------------------------- platform (Super Admin)
 
 export const COMPANY_STATUSES = ['active', 'trial', 'suspended'] as const;
 export type CompanyStatus = (typeof COMPANY_STATUSES)[number];
+
+export const INVOICE_STATUSES = ['paid', 'due', 'overdue'] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
+/** `none` = nothing billed yet (e.g. a trial company). */
+export type BillingStatus = InvoiceStatus | 'none';
 
 /** Row returned by `GET /admin/companies` (platform roles only). */
 export interface AdminCompanyDto {
   id: string;
   name: string;
   slug: string;
-  plan: CompanyPlan;
   status: CompanyStatus;
-  employees: number;
+  users: number;
   enabledModules: ModuleKey[];
+  /** Sum of the enabled modules' monthly prices (PKR). */
+  monthlyFee: number;
+  billingStatus: BillingStatus;
   /** ISO date (YYYY-MM-DD). */
   createdAt: string;
+}
+
+export interface InvoiceDto {
+  id: string;
+  companyId: string;
+  companyName: string;
+  /** Billing month, `YYYY-MM`. */
+  period: string;
+  /** PKR. */
+  amount: number;
+  modules: ModuleKey[];
+  status: InvoiceStatus;
+  /** ISO date (YYYY-MM-DD). */
+  dueDate: string;
+  /** ISO date-time, or null while unpaid. */
+  paidAt: string | null;
+}
+
+/** `GET /admin/companies/:id`. */
+export interface AdminCompanyDetailDto extends AdminCompanyDto {
+  branding: BrandingDto;
+  admin: { name: string; email: string } | null;
+  invoices: InvoiceDto[];
+}
+
+export interface RegisterCompanyRequestDto {
+  name: string;
+  slug: string;
+  primaryColor: string;
+  status: Exclude<CompanyStatus, 'suspended'>;
+  enabledModules: SellableModuleKey[];
+  /** The company's first COMPANY_ADMIN user. */
+  admin: { name: string; email: string; password: string };
+}
+
+export interface UpdateCompanyRequestDto {
+  status?: CompanyStatus;
+  enabledModules?: SellableModuleKey[];
+}
+
+/** `GET /admin/dashboard`. */
+export interface PlatformDashboardDto {
+  companies: { total: number; active: number; trial: number; suspended: number };
+  users: number;
+  /** Monthly recurring revenue from active companies (PKR). */
+  mrr: number;
+  /** Unpaid invoices, PKR. */
+  outstanding: number;
+  overdueInvoices: number;
+  /** Last 6 months, oldest first. */
+  revenueByMonth: { period: string; collected: number; billed: number }[];
+  moduleAdoption: { module: SellableModuleKey; companies: number }[];
+  recentCompanies: AdminCompanyDto[];
 }
 
 // ---------------------------------------------------------------- system
