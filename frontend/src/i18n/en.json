@@ -1,5 +1,8 @@
 {
-  "app": { "name": "WorkHub", "loading": "Loading…" },
+  "app": {
+    "name": "WorkHub",
+    "loading": "Loading…"
+  },
   "common": {
     "close": "Close",
     "cancel": "Cancel",
@@ -12,10 +15,22 @@
     "more": "More",
     "openMenu": "Open navigation menu",
     "noData": "No data yet",
-    "noResults": "Nothing to show here."
+    "noResults": "Nothing to show here.",
+    "collapse": "Collapse",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "skipToContent": "Skip to content"
   },
-  "theme": { "toggle": "Toggle theme", "light": "Light", "dark": "Dark" },
-  "language": { "toggle": "Change language", "en": "English", "ur": "اردو" },
+  "theme": {
+    "toggle": "Toggle theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "language": {
+    "toggle": "Change language",
+    "en": "English",
+    "ur": "اردو"
+  },
   "auth": {
     "signIn": "Sign in",
     "signInTitle": "Sign in to WorkHub",

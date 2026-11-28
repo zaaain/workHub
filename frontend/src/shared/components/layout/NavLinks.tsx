@@ -22,23 +22,27 @@ export function NavLinks({ items, collapsed = false, onNavigate }: NavLinksProps
         const label = t(item.label);
         return (
           <li key={item.id}>
+            {/* Tooltip triggers via a wrapper: Radix Slot would stringify NavLink's function className. */}
             <Tooltip content={label} side={side} disabled={!collapsed}>
-              <NavLink
-                to={item.to}
-                end={item.children.length === 0}
-                onClick={onNavigate}
-                aria-label={collapsed ? label : undefined}
-                className={({ isActive }) =>
-                  cn(
-                    'flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground',
-                    collapsed && 'justify-center px-0',
-                    isActive && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
-                  )
-                }
-              >
-                <Icon className="size-5 shrink-0" aria-hidden />
-                {!collapsed && <span className="truncate">{label}</span>}
-              </NavLink>
+              <span className="block">
+                <NavLink
+                  to={item.to}
+                  end={item.children.length === 0}
+                  onClick={onNavigate}
+                  aria-label={collapsed ? label : undefined}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex h-10 items-center gap-3 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground',
+                      collapsed && 'justify-center px-0',
+                      isActive &&
+                        'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
+                    )
+                  }
+                >
+                  <Icon className="size-5 shrink-0" aria-hidden />
+                  {!collapsed && <span className="truncate">{label}</span>}
+                </NavLink>
+              </span>
             </Tooltip>
             {!collapsed && item.children.length > 0 && (
               <div className="ms-6 mt-1 border-s ps-2">

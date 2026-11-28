@@ -51,11 +51,11 @@ export function Sidebar({ items, brand, collapsed, onToggle }: SidebarProps) {
           size={collapsed ? 'icon' : 'sm'}
           onClick={onToggle}
           aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={collapsed ? t('common.expandSidebar') : t('common.collapseSidebar')}
           className={cn(!collapsed && 'w-full justify-start')}
         >
           <CollapseIcon aria-hidden />
-          {!collapsed && <span>Collapse</span>}
+          {!collapsed && <span>{t('common.collapse')}</span>}
         </Button>
       </div>
     </aside>

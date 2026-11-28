@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useViewport } from '@shared/hooks/useMediaQuery';
 import { cn } from '@shared/lib/cn';
@@ -32,6 +33,7 @@ function readCollapsed(viewport: 'tablet' | 'desktop'): boolean {
  * - desktop (>=1024):   full sidebar + top bar
  */
 export function AppShell({ brand, user, onLogout, children }: AppShellProps) {
+  const { t } = useTranslation();
   const menu = useNavMenu();
   const viewport = useViewport();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -56,7 +58,7 @@ export function AppShell({ brand, user, onLogout, children }: AppShellProps) {
         href="#main"
         className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
       >
-        Skip to content
+        {t('common.skipToContent')}
       </a>
       <Sidebar items={menu} brand={brand} collapsed={collapsed} onToggle={toggle} />
       <div

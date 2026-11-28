@@ -1,5 +1,8 @@
 {
-  "app": { "name": "ورک ہب", "loading": "لوڈ ہو رہا ہے…" },
+  "app": {
+    "name": "ورک ہب",
+    "loading": "لوڈ ہو رہا ہے…"
+  },
   "common": {
     "close": "بند کریں",
     "cancel": "منسوخ",
@@ -12,10 +15,22 @@
     "more": "مزید",
     "openMenu": "نیویگیشن مینو کھولیں",
     "noData": "ابھی کوئی ڈیٹا نہیں",
-    "noResults": "یہاں دکھانے کے لیے کچھ نہیں۔"
+    "noResults": "یہاں دکھانے کے لیے کچھ نہیں۔",
+    "collapse": "سمیٹیں",
+    "collapseSidebar": "سائیڈبار سمیٹیں",
+    "expandSidebar": "سائیڈبار پھیلائیں",
+    "skipToContent": "مواد پر جائیں"
   },
-  "theme": { "toggle": "تھیم تبدیل کریں", "light": "روشن", "dark": "تاریک" },
-  "language": { "toggle": "زبان تبدیل کریں", "en": "English", "ur": "اردو" },
+  "theme": {
+    "toggle": "تھیم تبدیل کریں",
+    "light": "روشن",
+    "dark": "تاریک"
+  },
+  "language": {
+    "toggle": "زبان تبدیل کریں",
+    "en": "English",
+    "ur": "اردو"
+  },
   "auth": {
     "signIn": "سائن ان",
     "signInTitle": "ورک ہب میں سائن ان کریں",

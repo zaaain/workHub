@@ -106,7 +106,7 @@ export function DashboardSummary({
           </CardHeader>
           <CardContent className="flex flex-wrap gap-1.5">
             {permissions.map((p) => (
-              <Badge key={p} variant="outline" className="font-mono">
+              <Badge key={p} variant="outline" className="font-mono" dir="ltr">
                 {p}
               </Badge>
             ))}
@@ -121,7 +121,7 @@ export function DashboardSummary({
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {menu.map((item) => (
-              <Badge key={item.id} variant="secondary" className="font-mono">
+              <Badge key={item.id} variant="secondary" className="font-mono" dir="ltr">
                 {item.to}
               </Badge>
             ))}
