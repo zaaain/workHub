@@ -231,14 +231,29 @@ export function DataTable<T extends RowData>({
                   : undefined
               }
             >
-              {row.getAllCells().map((cell) => {
+              {row.getAllCells().map((cell, index) => {
                 const col = columnById.get(cell.column.id);
+                const content = col ? renderCell(col, row.original) : null;
                 return (
                   <td
                     key={cell.id}
                     className={cn('px-4 py-3', col?.align === 'end' ? 'text-end' : 'text-start')}
                   >
-                    {col ? renderCell(col, row.original) : null}
+                    {onRowClick && index === 0 ? (
+                      // Keyboard / screen-reader access to the row action; mouse users click the row.
+                      <button
+                        type="button"
+                        className="rounded-sm text-start font-medium hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onRowClick(row.original);
+                        }}
+                      >
+                        {content}
+                      </button>
+                    ) : (
+                      content
+                    )}
                   </td>
                 );
               })}

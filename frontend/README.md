@@ -96,6 +96,7 @@ frontend/
 │   └── e2e/             Playwright specs
 ├── eslint.config.js     ESLint flat config incl. layer/module/backend boundary rules
 ├── tailwind.config.ts   build-time Tailwind settings (tokens live in src/styles/globals.css)
+├── components.json      shadcn/ui CLI config: `pnpm dlx shadcn add <component>` writes to src/shared/ui
 ├── tsconfig*.json       base, app and tooling configs
 ├── vite.config.ts / vitest.config.ts / playwright.config.ts
 ├── Dockerfile + nginx.conf
@@ -302,5 +303,4 @@ A **brand-new module key** additionally needs:
 - Real-time (`VITE_SOCKET_URL`) notifications feeding `features/notifications`.
 - Sentry transport for `logger` (wire `VITE_SENTRY_DSN`).
 - Bundle-size budget in CI (the RTL/i18n and MSW chunks are already split out).
-- Make DataTable rows keyboard-activatable on desktop when `onRowClick` is set (the mobile cards already are).
 - Storybook or visual regression for `shared/ui` (today: `/dev/ui`).

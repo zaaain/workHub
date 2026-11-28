@@ -54,6 +54,23 @@ describe('DataTable', () => {
     expect(within(list).getAllByText('Age')).toHaveLength(2);
   });
 
+  it('makes clickable rows keyboard-accessible without double-firing', async () => {
+    setViewportWidth(1280);
+    const onRowClick = vi.fn();
+    render(
+      <DataTable data={people} columns={columns} getRowId={(p) => p.id} onRowClick={onRowClick} />,
+    );
+    const rowButton = screen.getByRole('button', { name: 'Zara' });
+    rowButton.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+    expect(onRowClick).toHaveBeenLastCalledWith(people[0]);
+
+    await userEvent.click(screen.getByRole('cell', { name: 'ali@x.test' }));
+    expect(onRowClick).toHaveBeenCalledTimes(2);
+    expect(onRowClick).toHaveBeenLastCalledWith(people[1]);
+  });
+
   it('shows the empty state', () => {
     setViewportWidth(1280);
     render(
