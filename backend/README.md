@@ -6,7 +6,7 @@ working endpoint is `GET /api/v1/health`. Every domain module is an empty shell,
 > This is an **independent project with its own git repository**. The frontend (`../frontend`, React)
 > is another, separate project. They never import each other's code; they talk only over HTTP:
 > REST under `/api/v1`, and Socket.IO (namespace `/realtime`). The API contracts in
-> `src/common/contracts/` are an identical copy of `frontend/src/shared/types/contracts/`.
+> `src/common/contracts/` are an identical copy of `frontend/src/types/contracts/`.
 > Read `CLAUDE.md` for the working rules.
 
 ## Quick start
@@ -36,7 +36,7 @@ The whole stack in containers (migrations + API): `docker compose --profile app 
 | `test:e2e`                               | HTTP e2e tests with Supertest (`test/*.e2e-spec.ts`); the database tests run when Postgres is reachable |
 | `db:migrate` / `db:deploy` / `db:studio` | `prisma migrate dev` / `migrate deploy` / Prisma Studio                                                 |
 | `openapi:export`                         | build, then write `openapi.json` (CI uploads it as an artifact)                                         |
-| `contracts:check`                        | diff `src/common/contracts` against `../frontend/src/shared/types/contracts`                            |
+| `contracts:check`                        | diff `src/common/contracts` against `../frontend/src/types/contracts`                            |
 | `docker:build`                           | runtime image (`--target migrate` builds the migration image)                                           |
 
 ## Stack and version notes

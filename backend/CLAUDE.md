@@ -68,7 +68,7 @@ company/              plain container folder: no git, no package.json, no toolin
 
 - Frontend and backend are **separate projects**. Each has its own git repo, remote, package.json, lockfile, node_modules, tsconfig, ESLint/Prettier, Husky hooks, CI workflow, Dockerfile, env files, README and CLAUDE.md.
 - They **never import each other's code**. They communicate only over HTTP: REST under `/api/v1`, and Socket.IO for real-time.
-- **API contracts are duplicated on purpose:** `frontend/src/shared/types/contracts/` ⇄ `backend/src/common/contracts/`.
+- **API contracts are duplicated on purpose:** `frontend/src/types/contracts/` ⇄ `backend/src/common/contracts/`.
   - Keep them **identical**. Change both in the same piece of work, bump `CONTRACTS_VERSION`, and run `pnpm contracts:check` (it diffs against the sibling project when present).
   - Long term the backend publishes an OpenAPI spec and the frontend generates these types from it.
 - Never create files in `company/` itself. Work inside one project.

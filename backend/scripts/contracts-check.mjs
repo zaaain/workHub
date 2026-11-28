@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The API contracts are copied, not shared: backend/src/common/contracts must stay identical
- * to frontend/src/shared/types/contracts. Run from the backend folder: `pnpm contracts:check`.
+ * to frontend/src/types/contracts. Run from the backend folder: `pnpm contracts:check`.
  * Skips (exit 0) when the sibling project isn't checked out next to this one.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const mine = resolve(root, process.argv[2] ?? 'src/common/contracts');
-const theirs = resolve(root, process.argv[3] ?? '../frontend/src/shared/types/contracts');
+const theirs = resolve(root, process.argv[3] ?? '../frontend/src/types/contracts');
 
 if (!existsSync(theirs)) {
   console.log(`[contracts] ${theirs} not found — skipping comparison.`);
