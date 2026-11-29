@@ -279,10 +279,11 @@ Env files in `frontend/`:
 
 ## Quality gates
 
+- Hooks live in the repo root `.husky/` (installed by `pnpm install`).
 - **Pre-commit:** `lint-staged` runs ESLint `--fix` and Prettier on staged files.
 - **Commit message:** `commitlint` enforces Conventional Commits, e.g. `feat(auth): …`, `fix(router): …`.
 - **Pre-push:** `pnpm typecheck && pnpm test`.
-- **CI** (`.github/workflows/ci.yml`): format check → lint → typecheck → test → build (production env); Playwright e2e (report uploaded as an artifact); Docker image build.
+- **CI** (root `.github/workflows/frontend.yml`, runs when `frontend/` changes on `main`/`dev` or a PR to them): format check → lint → typecheck → test → build (production env); Playwright e2e (report uploaded as an artifact); Docker image build.
 
 What the tests cover:
 

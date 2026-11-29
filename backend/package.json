@@ -11,7 +11,7 @@
   },
   "scripts": {
     "postinstall": "node scripts/postinstall.mjs",
-    "prepare": "husky",
+    "prepare": "cd .. && husky",
     "build": "prisma generate && nest build",
     "start": "nest start",
     "start:dev": "nest start --watch",

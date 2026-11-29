@@ -1,0 +1,6 @@
+# Conventional Commits. Uses the commitlint config of the project being changed
+# (backend's when only backend files are staged, otherwise frontend's).
+case "$1" in /*) msg="$1" ;; *) msg="$PWD/$1" ;; esac
+dir=frontend
+if ! git diff --cached --name-only | grep -qv '^backend/'; then dir=backend; fi
+(cd "$dir" && pnpm exec commitlint --edit "$msg")

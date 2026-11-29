@@ -1,12 +1,16 @@
-name: CI
+name: Backend
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
   pull_request:
+    branches: [main, dev]
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: backend-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -14,6 +18,10 @@ permissions:
 
 env:
   HUSKY: 0
+
+defaults:
+  run:
+    working-directory: backend
 
 jobs:
   quality:
@@ -27,7 +35,7 @@ jobs:
           POSTGRES_DB: workhub
           POSTGRES_USER: workhub
           POSTGRES_PASSWORD: workhub
-        ports: ['5432:5432']
+        ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U workhub -d workhub" --health-interval 5s --health-timeout 3s --health-retries 10
     env:
@@ -35,10 +43,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: backend/package.json
       - uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
+          node-version-file: backend/.nvmrc
           cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile # also runs prisma generate
       - run: pnpm format:check
       - run: pnpm lint
@@ -55,7 +66,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: openapi
-          path: openapi.json
+          path: backend/openapi.json
           retention-days: 30
 
   docker:
@@ -67,9 +78,9 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
-          context: .
+          context: backend
           target: runtime
           push: false
           tags: workhub-backend:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend

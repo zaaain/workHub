@@ -108,7 +108,7 @@ Two optional additions: `SMTP_PORT` (default 587; Mailpit uses 1025) and `APP_VE
 
 ## CI
 
-`.github/workflows/ci.yml` runs:
+The root `.github/workflows/backend.yml` runs when `backend/` changes on `main`/`dev` or a PR to them:
 
 1. Install, format check, lint, typecheck and unit tests.
 2. e2e tests, with a Postgres service container.

@@ -59,17 +59,19 @@ The frontend runs ahead on MSW mock data, and the backend follows one module beh
 ## Project layout and the "separate projects" rule
 
 ```
-company/              plain container folder: no git, no package.json, no tooling
-├── frontend/         React app        — its OWN git repo
-└── backend/          NestJS API       — its OWN git repo
+company/              ONE git repo (github.com/zaaain/workHub): .github/ CI, .husky/ hooks, README
+├── frontend/         React app        — its own package.json, lockfile, tooling, Dockerfile
+└── backend/          NestJS API       — its own package.json, lockfile, tooling, Dockerfile
 ```
 
-- Frontend and backend are **separate projects**. Each has its own git repo, remote, package.json, lockfile, node_modules, tsconfig, ESLint/Prettier, Husky hooks, CI workflow, Dockerfile, env files, README and CLAUDE.md.
+- One repository, two **separate projects**. Each has its own package.json, lockfile, node_modules, tsconfig, ESLint/Prettier, lint-staged + commitlint config, Dockerfile, env files, README and CLAUDE.md. There is no root package.json or pnpm workspace.
+- Shared at the root: `.github/workflows/` (`frontend.yml`, `backend.yml`, `contracts.yml`, each filtered by path) and `.husky/` (each project's `prepare` script runs `cd .. && husky`).
+- Branches: `main` = production, `dev` = integration. Work on feature branches and open PRs into `dev`; merge `dev` into `main` to release. CI runs on pushes and PRs to both.
 - They **never import each other's code**. They communicate only over HTTP: REST under `/api/v1`, and Socket.IO for real-time.
 - **API contracts are duplicated on purpose:** `frontend/src/types/contracts/` ⇄ `backend/src/common/contracts/`.
-  - Keep them **identical**. Change both in the same piece of work, bump `CONTRACTS_VERSION`, and run `pnpm contracts:check` (it diffs against the sibling project when present).
+  - Keep them **identical**. Change both in the same piece of work, bump `CONTRACTS_VERSION`, and run `pnpm contracts:check` (it diffs against the other project; CI's `contracts.yml` checks it too).
   - Long term the backend publishes an OpenAPI spec and the frontend generates these types from it.
-- Never create files in `company/` itself. Work inside one project.
+- Only repo-wide files (CI, hooks, root README, .gitignore) live in `company/` itself. Everything else goes inside one project.
 
 ## This project: frontend
 

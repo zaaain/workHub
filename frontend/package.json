@@ -23,7 +23,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docker:build": "docker build -t workhub-frontend:local .",
-    "prepare": "husky",
+    "prepare": "cd .. && husky",
     "contracts:check": "node scripts/contracts-check.mjs"
   },
   "dependencies": {

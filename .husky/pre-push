@@ -1,0 +1,5 @@
+# Typecheck + unit tests in both projects, and the API contracts must match.
+node frontend/scripts/contracts-check.mjs || exit 1
+for dir in frontend backend; do
+  (cd "$dir" && pnpm typecheck && pnpm test) || exit 1
+done

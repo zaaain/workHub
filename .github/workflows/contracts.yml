@@ -1,0 +1,32 @@
+name: Contracts
+
+# The API contracts are copied into both projects and must stay byte-identical.
+on:
+  push:
+    branches: [main, dev]
+    paths:
+      - "frontend/src/types/contracts/**"
+      - "backend/src/common/contracts/**"
+      - ".github/workflows/contracts.yml"
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - "frontend/src/types/contracts/**"
+      - "backend/src/common/contracts/**"
+      - ".github/workflows/contracts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  in-sync:
+    name: Frontend and backend contracts match
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+      - run: node frontend/scripts/contracts-check.mjs

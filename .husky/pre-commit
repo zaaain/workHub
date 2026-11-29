@@ -1,0 +1,6 @@
+# Each project lints and formats its own staged files with its own lint-staged config.
+for dir in frontend backend; do
+  if git diff --cached --name-only --diff-filter=ACMR -- "$dir" | grep -q .; then
+    (cd "$dir" && pnpm exec lint-staged) || exit 1
+  fi
+done
