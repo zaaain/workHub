@@ -70,8 +70,8 @@ export function isModuleActive(module: ModuleKey, enabled: readonly ModuleKey[])
 }
 
 /**
- * Monthly price per company for each sellable module, in PKR. `core` is free.
- * A company's monthly bill is the sum of its enabled modules (see `monthlyFee`).
+ * List price per company per month for each sellable module, in PKR (`core` is free). These are
+ * the defaults the catalog starts with; the Super Admin can change them (see catalog.ts).
  */
 export const MODULE_PRICES: Readonly<Record<SellableModuleKey, number>> = {
   team: 5000,
@@ -83,9 +83,15 @@ export const MODULE_PRICES: Readonly<Record<SellableModuleKey, number>> = {
   accounting: 12000,
 };
 
-/** Monthly bill for a set of enabled modules. */
-export function monthlyFee(enabled: readonly ModuleKey[]): number {
-  return enabled.reduce((sum, key) => sum + (key === 'core' ? 0 : MODULE_PRICES[key]), 0);
+/**
+ * Monthly bill for a set of enabled modules. `prices` defaults to the list prices; the API uses
+ * the catalog prices the Super Admin sets.
+ */
+export function monthlyFee(
+  enabled: readonly ModuleKey[],
+  prices: Readonly<Partial<Record<string, number>>> = MODULE_PRICES,
+): number {
+  return enabled.reduce((sum, key) => sum + (key === 'core' ? 0 : (prices[key] ?? 0)), 0);
 }
 
 /** Enabled modules whose dependencies are missing (for validating a module selection). */

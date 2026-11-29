@@ -43,6 +43,8 @@ export const PERMISSIONS = [
   'comms:write',
   'accounting:read',
   'accounting:write',
+  'documents:read',
+  'documents:write',
   // employee
   'profile:self',
 ] as const;

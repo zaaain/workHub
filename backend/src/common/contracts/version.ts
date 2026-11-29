@@ -6,7 +6,7 @@
  */
 
 /** Bump on every contract change (semver: breaking = major). */
-export const CONTRACTS_VERSION = '2.0.0';
+export const CONTRACTS_VERSION = '3.0.0';
 
 /** All REST endpoints live under this prefix. */
 export const API_PREFIX = '/api/v1';
