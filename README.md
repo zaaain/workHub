@@ -20,7 +20,7 @@ other's code. The API contracts are copied into both, and CI checks that they ar
 
 ## CI (GitHub Actions)
 
-Each workflow runs on pushes and pull requests to `main` and `dev`, and only when its folder changes:
+Every push to `main` or `dev` runs all three workflows. A pull request into them runs only the workflows whose folder changed:
 
 | Workflow        | Runs when                       | Checks                                                                          |
 | --------------- | ------------------------------- | ------------------------------------------------------------------------------- |
