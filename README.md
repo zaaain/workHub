@@ -38,27 +38,14 @@ Each workflow runs on pushes and pull requests to `main` and `dev`, and only whe
 
 ## Frontend on Vercel
 
-Settings: Root Directory `frontend`. The rest comes from [`frontend/vercel.json`](frontend/vercel.json):
-the build, SPA rewrites, security headers, and skipping the build when `frontend/` did not change.
+Import the repo in Vercel and deploy; no settings are needed. Root Directory can stay `./` (uses the
+root `vercel.json`) or be `frontend` (uses `frontend/vercel.json`). Both run
+[`frontend/scripts/vercel.sh`](frontend/scripts/vercel.sh), which installs, builds, serves the SPA with
+security headers, and skips a deployment when `frontend/` has not changed since the branch's last
+successful one.
 
-The `VITE_*` variables are public: they end up in the browser bundle. Set them in Vercel's
-**Environment Variables** and never put secrets there. Until the backend is live, the deployment is
-a demo that runs on the in-browser mock API:
-
-```env
-VITE_APP_NAME=WorkHub
-VITE_APP_ENV=staging
-VITE_APP_VERSION=0.1.0
-VITE_API_BASE_URL=/api/v1
-VITE_SOCKET_URL=/
-VITE_API_TIMEOUT_MS=15000
-VITE_USE_MOCKS=true
-VITE_TENANT_MODE=path
-VITE_ROOT_DOMAIN=workhub.vercel.app
-VITE_DEFAULT_LOCALE=en
-VITE_ENABLE_DEVTOOLS=false
-VITE_SENTRY_DSN=
-```
-
-`VITE_APP_ENV=production` refuses mocks on purpose. Switch to it (with `VITE_USE_MOCKS=false`) once
-the real API is deployed.
+Until the backend is live, the build is a demo on the in-browser mock API (`VITE_USE_MOCKS=true`,
+`VITE_APP_ENV=staging`). The defaults live in the script; any `VITE_*` value set in Vercel's
+**Environment Variables** overrides them. Every `VITE_*` value is public (it ends up in the browser
+bundle), so never put a secret there. When the real API is deployed, set `VITE_APP_ENV=production`
+and `VITE_USE_MOCKS=false` in Vercel.
