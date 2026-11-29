@@ -1,0 +1,165 @@
+// WorkHub database schema (Phase 0 foundation).
+//
+// Multi-tenancy rule: every business table has `tenantId` (= Company.id) and is filtered by the
+// tenant Prisma extension (src/database/tenant.extension.ts). Platform-level rows (super-admin users,
+// system role templates, platform audit entries) have tenantId = null.
+// Audit rule: every create/update/delete is recorded in AuditLog by src/database/audit.extension.ts.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Matches Role in the API contracts.
+enum RoleKey {
+  SUPER_ADMIN
+  SUPPORT
+  COMPANY_ADMIN
+  HR_MANAGER
+  ACCOUNTANT
+  TEAM_LEAD
+  EMPLOYEE
+}
+
+/// Matches ModuleKey in the API contracts. `core` is always on.
+enum ModuleKey {
+  core
+  team
+  hr
+  attendance
+  payroll
+  tasks
+  comms
+  accounting
+}
+
+enum CompanyStatus {
+  trial
+  active
+  suspended
+}
+
+enum UserStatus {
+  invited
+  active
+  disabled
+}
+
+/// A sellable plan: price + modules included by default.
+model Plan {
+  id                String      @id @default(uuid(7))
+  key               String      @unique
+  name              String
+  priceMonthlyCents Int
+  currency          String      @default("USD")
+  modules           ModuleKey[]
+  isActive          Boolean     @default(true)
+  companies         Company[]
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+}
+
+/// A customer company = a tenant. Its id is the tenantId everywhere else.
+model Company {
+  id           String          @id @default(uuid(7))
+  name         String
+  slug         String          @unique
+  status       CompanyStatus   @default(trial)
+  logoUrl      String?
+  primaryColor String          @default("#4f46e5")
+  planId       String?
+  plan         Plan?           @relation(fields: [planId], references: [id])
+  users        User[]
+  roles        Role[]
+  modules      CompanyModule[]
+  auditLogs    AuditLog[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  deletedAt    DateTime?
+}
+
+/// A module switched on for a company.
+model CompanyModule {
+  id          String    @id @default(uuid(7))
+  tenantId    String
+  company     Company   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  module      ModuleKey
+  enabled     Boolean   @default(true)
+  enabledAt   DateTime  @default(now())
+  enabledById String?
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([tenantId, module])
+}
+
+/// A login. Platform staff (SUPER_ADMIN, SUPPORT) have tenantId = null.
+/// Email is globally unique: one account per email, so login doesn't need a tenant.
+model User {
+  id           String     @id @default(uuid(7))
+  tenantId     String?
+  company      Company?   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  email        String     @unique
+  name         String
+  avatarUrl    String?
+  passwordHash String
+  status       UserStatus @default(invited)
+  roleId       String
+  role         Role       @relation(fields: [roleId], references: [id])
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+
+  @@index([tenantId])
+}
+
+/// A role. System roles (isSystem) are templates with tenantId = null; companies may later get
+/// their own custom roles (tenantId set).
+model Role {
+  id          String       @id @default(uuid(7))
+  tenantId    String?
+  company     Company?     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  key         RoleKey
+  name        String
+  isSystem    Boolean      @default(false)
+  permissions Permission[]
+  users       User[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([tenantId, key])
+}
+
+/// A permission string from the contracts, e.g. `payroll:run`.
+model Permission {
+  id          String     @id @default(uuid(7))
+  key         String     @unique
+  module      ModuleKey
+  description String
+  roles       Role[]
+}
+
+/// Append-only record of every create/update/delete (written by the audit Prisma extension).
+model AuditLog {
+  id        String   @id @default(uuid(7))
+  tenantId  String?
+  company   Company? @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String?
+  changes   Json?
+  ip        String?
+  userAgent String?
+  requestId String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([entity, entityId])
+}

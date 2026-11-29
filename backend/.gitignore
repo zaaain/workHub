@@ -1,0 +1,17 @@
+node_modules
+dist
+coverage
+*.log
+*.tsbuildinfo
+.DS_Store
+
+# Generated Prisma client (prisma generate / postinstall)
+src/generated
+
+# OpenAPI export (pnpm openapi:export); publish it from CI instead of committing.
+openapi.json
+
+# Env files: only .env.example is committed.
+.env
+.env.*
+!.env.example
