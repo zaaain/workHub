@@ -1,6 +1,8 @@
 name: Contracts
 
 # The API contracts are copied into both projects and must stay byte-identical.
+# Runs only when its paths change. GitHub skips path-filtered workflows when a branch is first
+# created, so use "Run workflow" (workflow_dispatch) on the Actions tab to run it by hand.
 on:
   push:
     branches: [main, dev]
