@@ -1,3 +1,9 @@
+# Repo-wide safety net. Each project's own .gitignore has the full list.
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
 .DS_Store
 *.log
 .vercel
