@@ -119,6 +119,7 @@ describe('super admin', () => {
         slug: 'zeta',
         primaryColor: '#123456',
         status: 'active',
+        plan: 'modular',
         enabledModules: ['team', 'attendance'],
         admin: { name: 'Zara Admin', email: 'zara@zeta.test', password: 'Secret@123' },
       },

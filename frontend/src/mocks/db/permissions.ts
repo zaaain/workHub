@@ -34,6 +34,8 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'comms:write',
     'accounting:read',
     'accounting:write',
+    'documents:read',
+    'documents:write',
   ],
   HR_MANAGER: [
     'profile:self',
@@ -47,6 +49,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'attendance:write',
     'payroll:read',
     'comms:read',
+    'comms:write',
+    'documents:read',
+    'documents:write',
   ],
   ACCOUNTANT: [
     'profile:self',

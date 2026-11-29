@@ -1,4 +1,12 @@
-import { CalendarCheck, CalendarX, Clock, Timer } from 'lucide-react';
+import {
+  CalendarCheck,
+  CalendarDays,
+  CalendarX,
+  Clock,
+  SquareKanban,
+  Timer,
+  Wallet,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { BarChart } from '@/components/common/BarChart';
@@ -14,10 +22,11 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { QueryError } from '@/components/common/QueryError';
 import { Skeleton } from '@/components/common/Skeleton';
 import { StatCard } from '@/components/common/StatCard';
+import { StatLink } from '@/components/common/StatLink';
 import { useAuth } from '@/hooks/useAuth';
 import { useModuleEnabled } from '@/hooks/useTenant';
 import { useGetMyDashboardQuery } from '@/redux/containers/dashboard/dashboardApi';
-import { formatDayShort, formatMinutes } from '@/utils/format';
+import { formatDayShort, formatMinutes, formatMoney, formatPeriod } from '@/utils/format';
 
 import { CheckInCard } from './CheckInCard';
 
@@ -72,6 +81,38 @@ export default function EmployeeDashboardPage() {
               />
             </div>
           </div>
+          {data && (data.tasks ?? data.leave ?? data.latestPayslip !== undefined) && (
+            <div className="grid gap-4 sm:grid-cols-3" data-testid="my-widgets">
+              {data.tasks && (
+                <StatLink
+                  to="/me/tasks"
+                  label={t('employee.dashboard.myTasks')}
+                  icon={SquareKanban}
+                  value={data.tasks.open}
+                  hint={t('employee.dashboard.dueThisWeek', { count: data.tasks.dueThisWeek })}
+                />
+              )}
+              {data.leave && (
+                <StatLink
+                  to="/me/leave"
+                  label={t('employee.dashboard.leaveLeft')}
+                  icon={CalendarDays}
+                  tone="success"
+                  value={data.leave.remaining}
+                  hint={t('employee.dashboard.leavePending', { count: data.leave.pending })}
+                />
+              )}
+              {data.latestPayslip !== undefined && (
+                <StatLink
+                  to="/me/payslips"
+                  label={t('employee.dashboard.lastPayslip')}
+                  icon={Wallet}
+                  value={data.latestPayslip ? formatMoney(data.latestPayslip.net) : '—'}
+                  hint={data.latestPayslip ? formatPeriod(data.latestPayslip.period) : undefined}
+                />
+              )}
+            </div>
+          )}
           <Card>
             <CardHeader>
               <CardTitle>{t('employee.dashboard.week')}</CardTitle>

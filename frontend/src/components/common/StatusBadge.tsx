@@ -1,10 +1,25 @@
 import { useTranslation } from 'react-i18next';
 
-import type { AttendanceStatus, BillingStatus, CompanyStatus, UserStatus } from '@/types/contracts';
+import type {
+  AttendanceStatus,
+  BillingStatus,
+  CatalogStatus,
+  CompanyStatus,
+  LeaveStatus,
+  PayrollStatus,
+  UserStatus,
+} from '@/types/contracts';
 
 import { Badge, type BadgeProps } from './Badge';
 
-export type AnyStatus = CompanyStatus | BillingStatus | AttendanceStatus | UserStatus;
+export type AnyStatus =
+  | CompanyStatus
+  | BillingStatus
+  | AttendanceStatus
+  | UserStatus
+  | LeaveStatus
+  | PayrollStatus
+  | CatalogStatus;
 
 const VARIANT: Record<AnyStatus, NonNullable<BadgeProps['variant']>> = {
   active: 'success',
@@ -19,6 +34,14 @@ const VARIANT: Record<AnyStatus, NonNullable<BadgeProps['variant']>> = {
   absent: 'destructive',
   leave: 'secondary',
   inactive: 'secondary',
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'destructive',
+  cancelled: 'secondary',
+  draft: 'secondary',
+  finalized: 'default',
+  published: 'success',
+  retired: 'secondary',
 };
 
 /** Coloured, translated badge for any status value the API returns. */

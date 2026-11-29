@@ -18,6 +18,10 @@ import type { UseFormRegisterReturn } from 'react-hook-form';
 interface ModulePickerProps {
   /** `register('enabledModules')` — the checkboxes stay uncontrolled. */
   registration: UseFormRegisterReturn;
+  /** Current catalog prices (default: list prices). */
+  prices?: Readonly<Partial<Record<string, number>>>;
+  /** With the suite plan every module is included at one price. */
+  suite?: { price: number } | null;
   /** Current selection (from `useWatch`), used only for the warnings and the total. */
   selected: readonly string[];
   error?: string | undefined;
@@ -28,7 +32,14 @@ interface ModulePickerProps {
  * Checkbox list of sellable modules with their monthly price. Warns when a module's
  * dependencies are not selected (e.g. Payroll needs Team + Attendance) and shows the bill.
  */
-export function ModulePicker({ registration, selected, error, disabled }: ModulePickerProps) {
+export function ModulePicker({
+  registration,
+  selected,
+  error,
+  disabled,
+  prices = MODULE_PRICES,
+  suite = null,
+}: ModulePickerProps) {
   const { t } = useTranslation();
   const enabled = ['core', ...selected] as ModuleKey[];
 
@@ -49,12 +60,17 @@ export function ModulePicker({ registration, selected, error, disabled }: Module
               )}
               data-testid={`module-${key}`}
             >
-              <Checkbox value={key} disabled={disabled} className="mt-0.5" {...registration} />
+              <Checkbox
+                value={key}
+                disabled={Boolean(disabled) || Boolean(suite)}
+                className="mt-0.5"
+                {...registration}
+              />
               <span className="grid min-w-0 flex-1 gap-0.5">
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-medium">{t(`nav.${key}`)}</span>
                   <span className="text-xs text-muted-foreground tabular-nums" dir="ltr">
-                    {formatMoney(MODULE_PRICES[key])}
+                    {formatMoney(prices[key] ?? MODULE_PRICES[key])}
                   </span>
                 </span>
                 {missing.length > 0 ? (
@@ -75,9 +91,9 @@ export function ModulePicker({ registration, selected, error, disabled }: Module
         })}
       </div>
       <div className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm">
-        <span>{t('admin.modules.total')}</span>
+        <span>{suite ? t('catalog.suiteIncluded') : t('admin.modules.total')}</span>
         <strong className="tabular-nums" dir="ltr" data-testid="modules-total">
-          {formatMoney(monthlyFee(enabled))}
+          {formatMoney(suite ? suite.price : monthlyFee(enabled, prices))}
         </strong>
       </div>
       {error && (

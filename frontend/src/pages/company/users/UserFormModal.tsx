@@ -1,8 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/common/Button';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FormAlert } from '@/components/common/FormAlert';
 import { FormField } from '@/components/common/FormField';
 import { Input } from '@/components/common/Input';
@@ -11,7 +14,11 @@ import { NativeSelect } from '@/components/common/NativeSelect';
 import { notify } from '@/components/common/Toast';
 import { useFieldError } from '@/hooks/useFieldError';
 import { applyServerErrors } from '@/hooks/useServerErrors';
-import { useCreateUserMutation, useUpdateUserMutation } from '@/redux/containers/users/usersApi';
+import {
+  useCreateUserMutation,
+  useDeleteUserMutation,
+  useUpdateUserMutation,
+} from '@/redux/containers/users/usersApi';
 import { optional } from '@/schemas/common';
 import {
   ASSIGNABLE_ROLES,
@@ -117,6 +124,8 @@ function EditUserForm({
   const { t } = useTranslation();
   const fieldError = useFieldError();
   const [updateUser, { isLoading }] = useUpdateUserMutation();
+  const [deleteUser, { isLoading: deleting }] = useDeleteUserMutation();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const {
     register,
     handleSubmit,
@@ -176,14 +185,49 @@ function EditUserForm({
           </NativeSelect>
         </FormField>
       </div>
-      <div className="flex justify-end gap-2 pt-2">
-        <Button type="button" variant="outline" onClick={onDone}>
-          {t('common.cancel')}
-        </Button>
-        <Button type="submit" loading={isLoading}>
-          {t('common.save')}
-        </Button>
+      <div className="flex flex-wrap justify-between gap-2 pt-2">
+        {!isSelf ? (
+          <Button
+            type="button"
+            variant="ghost"
+            className="text-destructive"
+            onClick={() => {
+              setConfirmDelete(true);
+            }}
+          >
+            <Trash2 aria-hidden /> {t('company.users.delete')}
+          </Button>
+        ) : (
+          <span />
+        )}
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" onClick={onDone}>
+            {t('common.cancel')}
+          </Button>
+          <Button type="submit" loading={isLoading}>
+            {t('common.save')}
+          </Button>
+        </div>
       </div>
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title={t('company.users.deleteTitle', { name: user.name })}
+        description={t('company.users.deleteBody')}
+        confirmLabel={t('company.users.delete')}
+        cancelLabel={t('common.cancel')}
+        destructive
+        loading={deleting}
+        onConfirm={async () => {
+          try {
+            await deleteUser(user.id).unwrap();
+            notify.success(t('company.users.deleted', { name: user.name }));
+            onDone();
+          } catch (e) {
+            notify.apiError(e);
+          }
+        }}
+      />
     </form>
   );
 }

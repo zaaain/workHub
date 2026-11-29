@@ -19,6 +19,7 @@ import { ModulePicker } from '@/components/common/ModulePicker';
 import { NativeSelect } from '@/components/common/NativeSelect';
 import { PageHeader } from '@/components/common/PageHeader';
 import { notify } from '@/components/common/Toast';
+import { useCatalogPricing } from '@/hooks/useCatalogPricing';
 import { useFieldError } from '@/hooks/useFieldError';
 import { applyServerErrors } from '@/hooks/useServerErrors';
 import { useRegisterCompanyMutation } from '@/redux/containers/admin/adminApi';
@@ -29,6 +30,7 @@ const DEFAULTS: RegisterCompanyValues = {
   slug: '',
   primaryColor: '#0284c7',
   status: 'trial',
+  plan: 'modular',
   enabledModules: ['team', 'attendance'],
   admin: { name: '', email: '', password: '' },
 };
@@ -52,6 +54,8 @@ export default function RegisterCompanyPage() {
   });
 
   const selected = useWatch({ control, name: 'enabledModules' });
+  const plan = useWatch({ control, name: 'plan' });
+  const pricing = useCatalogPricing();
 
   const onSubmit = handleSubmit(async (values) => {
     try {
@@ -129,10 +133,20 @@ export default function RegisterCompanyPage() {
             <CardTitle>{t('admin.modules.title')}</CardTitle>
             <CardDescription>{t('admin.modules.hint')}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="grid gap-4">
+            <FormField label={t('catalog.plan')} className="max-w-sm">
+              <NativeSelect {...register('plan')}>
+                <option value="modular">{t('catalog.plans.modular')}</option>
+                <option value="suite">
+                  {pricing.suite ? pricing.suite.name : t('catalog.plans.suite')}
+                </option>
+              </NativeSelect>
+            </FormField>
             <ModulePicker
               registration={register('enabledModules')}
               selected={selected}
+              prices={pricing.prices}
+              suite={plan === 'suite' ? pricing.suite : null}
               error={fieldError(errors.enabledModules?.message)}
             />
           </CardContent>

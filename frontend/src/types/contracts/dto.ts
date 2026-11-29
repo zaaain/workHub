@@ -5,6 +5,7 @@
  * Long term the backend publishes an OpenAPI spec and the frontend generates these types from it.
  */
 
+import type { BillingPlan } from './catalog.js';
 import type { ModuleKey, SellableModuleKey } from './modules.js';
 import type { Permission } from './permissions.js';
 import type { Role } from './roles.js';
@@ -103,6 +104,14 @@ export interface CompanyUserDto {
   createdAt: string;
 }
 
+/** `GET /directory`: who works at the company (any signed-in company user). */
+export interface DirectoryEntryDto {
+  id: string;
+  name: string;
+  role: Role;
+  avatarUrl?: string;
+}
+
 export interface CreateUserRequestDto {
   name: string;
   email: string;
@@ -155,6 +164,11 @@ export interface CompanyDashboardDto {
   absentToday: number;
   last7Days: DailyAttendanceDto[];
   usersByRole: { role: Role; count: number }[];
+  /** Present only when the module is active for the company. */
+  tasks?: { open: number; overdue: number; doneThisWeek: number };
+  leave?: { pending: number; onLeaveToday: number };
+  payroll?: { lastPeriod: string; net: number; status: 'draft' | 'finalized' | 'paid' } | null;
+  accounting?: { cash: number; debtors: number; creditors: number };
 }
 
 /** `GET /dashboard/me`: the employee portal's home page. */
@@ -162,6 +176,10 @@ export interface EmployeeDashboardDto {
   today: AttendanceRecordDto | null;
   month: { present: number; late: number; absent: number; leave: number; minutesWorked: number };
   last7Days: { date: string; minutesWorked: number; status: AttendanceStatus | null }[];
+  /** Present only when the module is active for the company. */
+  tasks?: { open: number; dueThisWeek: number; done: number };
+  leave?: { remaining: number; pending: number };
+  latestPayslip?: { id: string; period: string; net: number } | null;
 }
 
 // ---------------------------------------------------------------- platform (Super Admin)
@@ -182,8 +200,9 @@ export interface AdminCompanyDto {
   slug: string;
   status: CompanyStatus;
   users: number;
+  plan: BillingPlan;
   enabledModules: ModuleKey[];
-  /** Sum of the enabled modules' monthly prices (PKR). */
+  /** What the company pays per month (PKR): its modules' prices, or the suite price. */
   monthlyFee: number;
   billingStatus: BillingStatus;
   /** ISO date (YYYY-MM-DD). */
@@ -218,6 +237,8 @@ export interface RegisterCompanyRequestDto {
   slug: string;
   primaryColor: string;
   status: Exclude<CompanyStatus, 'suspended'>;
+  /** `suite` switches on every shipped module (enabledModules is then ignored). */
+  plan: BillingPlan;
   enabledModules: SellableModuleKey[];
   /** The company's first COMPANY_ADMIN user. */
   admin: { name: string; email: string; password: string };
@@ -225,6 +246,7 @@ export interface RegisterCompanyRequestDto {
 
 export interface UpdateCompanyRequestDto {
   status?: CompanyStatus;
+  plan?: BillingPlan;
   enabledModules?: SellableModuleKey[];
 }
 
@@ -241,6 +263,7 @@ export interface PlatformDashboardDto {
   revenueByMonth: { period: string; collected: number; billed: number }[];
   moduleAdoption: { module: SellableModuleKey; companies: number }[];
   recentCompanies: AdminCompanyDto[];
+  pendingRequests: number;
 }
 
 // ---------------------------------------------------------------- system

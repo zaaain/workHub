@@ -65,8 +65,8 @@ describe('buildRoutes', () => {
     expect(flat.filter((r) => r.fullPath.startsWith('/admin'))).toEqual([
       { fullPath: '/admin', access: 'forbidden-portal', hasPage: false },
     ]);
-    // Employee pages come from the module manifests (attendance, tasks, hr->leave, payroll->payslips,
-    // comms->chat) plus core pages (dashboard, profile), sorted by nav order.
+    // Employee pages come from the module manifests (attendance, tasks, hr->leave/documents/report,
+    // payroll->payslips, comms->chat) plus core pages (dashboard, profile), sorted by nav order.
     expect(menu.map((m) => m.to)).toEqual([
       '/me',
       '/me/attendance',
@@ -74,6 +74,8 @@ describe('buildRoutes', () => {
       '/me/leave',
       '/me/payslips',
       '/me/chat',
+      '/me/documents',
+      '/me/report',
       '/me/profile',
     ]);
     expect(byPath(flat, '/me/profile')).toMatchObject({ access: 'allowed', hasPage: true });
@@ -115,6 +117,7 @@ describe('buildRoutes', () => {
       '/app/team',
       '/app/tasks',
       '/app/profile',
+      '/app/modules',
       '/app/settings',
     ]);
   });
@@ -131,7 +134,20 @@ describe('buildRoutes', () => {
       '/app/comms',
       '/app/accounting',
       '/app/profile',
+      '/app/modules',
       '/app/settings',
+    ]);
+    // Sub-pages are nested under their module in the menu.
+    const children = (to: string) => menu.find((m) => m.to === to)?.children.map((c) => c.to);
+    expect(children('/app/hr')).toEqual(['/app/hr/leave']);
+    expect(children('/app/accounting')).toEqual([
+      '/app/accounting/accounts',
+      '/app/accounting/customers',
+      '/app/accounting/suppliers',
+      '/app/accounting/banks',
+      '/app/accounting/vouchers',
+      '/app/accounting/import',
+      '/app/accounting/reports',
     ]);
   });
 
@@ -178,6 +194,8 @@ describe('buildRoutes', () => {
     expect(build('superadmin@workhub.test').menu.map((m) => m.to)).toEqual([
       '/admin',
       '/admin/companies',
+      '/admin/catalog',
+      '/admin/requests',
       '/admin/billing',
       '/admin/profile',
     ]);
@@ -205,7 +223,9 @@ describe('buildRoutes', () => {
       expect(allowed.every((r) => r.hasPage)).toBe(true);
       // Pages without `nav` (e.g. /admin/companies/:id) are reachable but not in the menu.
       const withNav = new Set(navPaths(routes));
-      expect(new Set(menu.map((m) => m.to))).toEqual(
+      const all = (items: typeof menu): string[] =>
+        items.flatMap((m) => [m.to, ...all(m.children)]);
+      expect(new Set(all(menu))).toEqual(
         new Set(allowed.map((r) => r.fullPath).filter((p) => withNav.has(p))),
       );
     }

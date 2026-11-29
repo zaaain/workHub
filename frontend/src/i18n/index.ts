@@ -22,6 +22,7 @@ export function directionFor(locale: Locale): 'ltr' | 'rtl' {
 }
 
 function applyDocumentLocale(locale: Locale) {
+  if (typeof document === 'undefined') return; // Node (some tests)
   document.documentElement.lang = locale;
   document.documentElement.dir = directionFor(locale);
 }

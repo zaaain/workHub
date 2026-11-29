@@ -22,6 +22,8 @@ the code, say so instead of silently diverging. Deeper detail is in README.md.
 
 A module is usable only when it **and all of its dependencies** are enabled (`isModuleActive` in the contracts).
 
+Companies pay **per module** or one price for the **Complete Suite** (`BillingPlan`). Prices, descriptions and what is on sale come from the **module catalog** the Super Admin manages (`catalog.ts` contracts). A catalog entry whose key is not a `ModuleKey` is "coming soon" until its screens ship. Companies change modules through **module requests** that the Super Admin approves.
+
 ### Portals and roles (one frontend, three portals)
 
 | Portal   | Roles                                                    | Purpose                                            |
@@ -49,12 +51,8 @@ The UI is fully responsive:
 
 ### Roadmap
 
-- **Phase 0:** foundation.
-- **Phase 1:** auth + app shell.
-- **Phase 2:** Super Admin portal.
-- **Phase 3:** people modules (team, hr, attendance, leave, employee portal).
-- **Phase 4:** operations modules (payroll, tasks, comms, dashboards).
-- **Phase 5:** accounting, real API everywhere, security + load testing, pilot launch.
+- **Done on the frontend (mocks):** foundation, auth + shell, Super Admin (companies, catalog, requests, billing), Team, HR (records, documents, leave, progress reports), Attendance, Payroll, Task Board, Communication Hub, Accounting, Settings, dashboards, PDFs.
+- **Next:** the backend implements `contracts/api.ts` module by module and each module switches off mocks; Socket.IO for chat/tasks; security + load testing; pilot launch.
 
 The frontend runs ahead on MSW mock data, and the backend follows one module behind. Each module switches from mocks to the real API when its backend is ready.
 
@@ -129,8 +127,11 @@ One import alias: `@/` = `src/` (e.g. `@/components/common/Button`). Component f
 4. **Redux / API:** one folder per domain in `redux/containers/<domain>/` holding its slice and its endpoints (`baseApi.injectEndpoints`). Register new slices in `redux/store/index.ts`.
    - Types come from `@/types/contracts`. Add the endpoint to `contracts/api.ts` and `contracts/dto.ts` first, mirrored in the backend.
    - Every mock response must be typed with `satisfies ApiResponse<'METHOD /path'>`.
-   - Mock handlers live in `mocks/handlers/` (auth, admin, company, employee); `guard()` there mirrors the backend guard chain (Auth → Tenant → Module → Permission), so company endpoints only ever see the caller's own company.
+   - Mock handlers live in `mocks/handlers/` (auth, admin, company, employee, hr, payroll, tasks, comms, accounting); `guard()` there mirrors the backend guard chain (Auth → Tenant → Module → Permission), so company endpoints only ever see the caller's own company.
 5. **Pages and components:** a screen goes in `pages/<portal>/…` (default export); page-only pieces may sit next to it; anything reused goes in `components/common/`. A page used by several portals (e.g. `ProfilePage`) goes in `pages/common/`.
+   - **PDFs** (payslips, progress reports, statements, vouchers) are generated in the browser by `utils/pdf/documents.ts` (jsPDF, loaded on demand). Get the letterhead with `useLetterhead()` (it waits for the company settings). PDFs are always English (the built-in fonts have no Urdu glyphs).
+   - **Charts:** `components/common/charts/` (LineChart, GroupedBarChart, DonutChart): dependency-free SVG with a hover tooltip and a screen-reader table; colours come from the `--chart-1..6` tokens (validated categorical palette, fixed order).
+   - **Files:** uploads go through `FilePicker` (type + size checked first); the API checks the real content (magic bytes) and sanitises names. Exports to CSV use `downloadCsv` (guards against spreadsheet formula injection).
    - **Forms:** every form uses react-hook-form with `zodResolver(<schema>)` and uncontrolled inputs (`{...register('field')}`): `Input`, `NativeSelect`, `Checkbox`. Schemas live in `schemas/`, with i18n keys as messages. Show server errors with `applyServerErrors(error, setError, fields)` and `<FormAlert message={errors.root?.message} />`. Read live values with `useWatch`, not `watch`.
 6. **Mocks:** MSW handlers simulate delay and 401/403/422/500. Seed data lives in `mocks/db/`. Mocks must follow the contracts exactly.
 7. **UI:**
@@ -148,7 +149,8 @@ One import alias: `@/` = `src/` (e.g. `@/components/common/Button`). Component f
     - Change routes or guards → update `routes/buildRoutes.test.tsx` / `routes/guards/guards.test.tsx`.
     - User-visible flows → add a Playwright test.
 11. **Commits:** Conventional Commits, e.g. `feat(hr): …`, `fix(router): …`. Hooks: pre-commit runs lint-staged, commit-msg runs commitlint, pre-push runs typecheck + tests.
-12. **Dependencies:** pin exact versions. pnpm 12 rejects packages published less than ~24h ago (`MINIMUM_RELEASE_AGE_VIOLATION`); pin the previous release and don't relax the policy.
+12. **Security rules the mocks enforce (and the backend must too):** every company endpoint is scoped to the caller's company (another tenant's id is a 404); permission checks per endpoint; employees only see and change their own records (tasks they are assigned, own payslips once finalized, own documents); uploads are checked by content and size; text from users (comments, chat) is rendered as plain text, never HTML; vouchers are never edited, only reversed.
+13. **Dependencies:** pin exact versions. pnpm 12 rejects packages published less than ~24h ago (`MINIMUM_RELEASE_AGE_VIOLATION`); pin the previous release and don't relax the policy.
 
 ### Commands
 
@@ -168,12 +170,12 @@ pnpm contracts:check   # diff contracts with ../backend/src/common/contracts
 
 Demo accounts (password `Password@123`) — exactly one per portal:
 
-- `superadmin@workhub.test` → `/admin` (Super Admin: companies, modules, billing)
-- `admin@acme.test` → `/app` (Company Admin of Acme: users, attendance, all modules)
-- `employee@acme.test` → `/me` (Employee of Acme: check-in, attendance, profile)
+- `superadmin@workhub.test` → `/admin` (Super Admin: companies, module catalog + suite, module requests, billing)
+- `admin@acme.test` → `/app` (Company Admin of Acme, on the Complete Suite: every module)
+- `employee@acme.test` → `/me` (Employee of Acme: check-in, tasks, leave, payslips, chat, documents, progress)
 
 Other seeded users and companies (Beta, Gamma, Delta) are data only: they cannot sign in. Users created in the UI (a new company's admin, a new employee) can sign in with the password set for them.
 
-Mock data lives in `src/mocks/db/` and is saved in `localStorage` (`workhub.mock.db`), so it survives a reload. Reset it with `POST /api/dev/reset-db` or by clearing that key. Tests never persist it.
+Mock data lives in `src/mocks/db/` (seed per module: `seed*.ts`; business logic the backend must match: `hr.ts`, `payroll.ts`, `ledger.ts`, `catalog.ts`) and is saved in `localStorage` (`workhub.mock.db`; uploaded files in IndexedDB), so it survives a reload. `src/mocks/db/seed.test.ts` checks the seed's invariants (balanced vouchers, no negative cash, payroll totals) for several dates. Reset it with `POST /api/dev/reset-db` or by clearing that key. Tests never persist it.
 
 To work against the real backend: set `VITE_USE_MOCKS=false`. The Vite dev server proxies `/api` and `/socket.io` to `DEV_API_PROXY_TARGET` (default `http://localhost:3000`).

@@ -16,12 +16,15 @@ import {
 } from '@/components/common/Card';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { FormAlert } from '@/components/common/FormAlert';
+import { FormField } from '@/components/common/FormField';
 import { ModulePicker } from '@/components/common/ModulePicker';
+import { NativeSelect } from '@/components/common/NativeSelect';
 import { PageHeader } from '@/components/common/PageHeader';
 import { QueryError } from '@/components/common/QueryError';
 import { Skeleton } from '@/components/common/Skeleton';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { notify } from '@/components/common/Toast';
+import { useCatalogPricing } from '@/hooks/useCatalogPricing';
 import { useFieldError } from '@/hooks/useFieldError';
 import { applyServerErrors } from '@/hooks/useServerErrors';
 import { useGetCompanyQuery, useUpdateCompanyMutation } from '@/redux/containers/admin/adminApi';
@@ -45,15 +48,21 @@ function ModulesForm({ company }: { company: AdminCompanyDetailDto }) {
     formState: { errors, isDirty },
   } = useForm<CompanyModulesValues>({
     resolver: zodResolver(companyModulesSchema),
-    defaultValues: { enabledModules: current },
+    defaultValues: { plan: company.plan, enabledModules: current },
   });
 
   const selected = useWatch({ control, name: 'enabledModules' });
+  const plan = useWatch({ control, name: 'plan' });
+  const pricing = useCatalogPricing();
 
-  const onSubmit = handleSubmit(async ({ enabledModules }) => {
+  const onSubmit = handleSubmit(async ({ plan: nextPlan, enabledModules }) => {
     try {
-      const updated = await updateCompany({ id: company.id, body: { enabledModules } }).unwrap();
+      const updated = await updateCompany({
+        id: company.id,
+        body: { plan: nextPlan, enabledModules },
+      }).unwrap();
       reset({
+        plan: updated.plan,
         enabledModules: SELLABLE_MODULE_KEYS.filter((m) => updated.enabledModules.includes(m)),
       });
       notify.success(t('admin.company.modulesSaved'));
@@ -68,12 +77,26 @@ function ModulesForm({ company }: { company: AdminCompanyDetailDto }) {
       <Can
         permission="modules:manage"
         fallback={
-          <ModulePicker registration={register('enabledModules')} selected={selected} disabled />
+          <ModulePicker
+            registration={register('enabledModules')}
+            selected={selected}
+            prices={pricing.prices}
+            suite={company.plan === 'suite' ? pricing.suite : null}
+            disabled
+          />
         }
       >
+        <FormField label={t('catalog.plan')} className="max-w-sm">
+          <NativeSelect {...register('plan')}>
+            <option value="modular">{t('catalog.plans.modular')}</option>
+            <option value="suite">{pricing.suite?.name ?? t('catalog.plans.suite')}</option>
+          </NativeSelect>
+        </FormField>
         <ModulePicker
           registration={register('enabledModules')}
           selected={selected}
+          prices={pricing.prices}
+          suite={plan === 'suite' ? pricing.suite : null}
           error={fieldError(errors.enabledModules?.message)}
         />
         <div className="flex justify-end">
@@ -143,6 +166,7 @@ export default function CompanyDetailPage() {
       ),
     ],
     [t('admin.companies.users'), company.users],
+    [t('catalog.plan'), t(`catalog.plans.${company.plan}`)],
     [t('admin.companies.fee'), formatMoney(company.monthlyFee)],
     [t('admin.companies.billing'), <StatusBadge key="billing" status={company.billingStatus} />],
     [t('admin.companies.created'), formatDate(company.createdAt)],

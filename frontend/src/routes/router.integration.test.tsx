@@ -41,6 +41,6 @@ describe('generated router', () => {
       at: '/app/hr',
       store: storeAs('admin@acme.test'),
     });
-    expect(await screen.findByRole('heading', { name: 'HR' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Employees' })).toBeInTheDocument();
   });
 });

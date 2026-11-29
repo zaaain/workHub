@@ -8,9 +8,9 @@ The WorkHub web app (React). **One app serves three portals**:
 | Company     | `/app`   | `COMPANY_ADMIN`, `HR_MANAGER`, `ACCOUNTANT`, `TEAM_LEAD` |
 | Employee    | `/me`    | `EMPLOYEE`                                               |
 
-Business modules (sold separately, toggled per company): Team Members, HR, Attendance, Payroll, Task Board, Communication Hub, Accounting.
+Business modules (sold one by one **or** as the Complete Suite): Team Members, HR, Attendance, Payroll, Task Board, Communication Hub, Accounting.
 
-Status: **Phase 0 + 1** (foundation, auth, routing, guards, layouts, error handling), running on mock data (MSW). No business modules are built yet.
+Status: **every module is built on the frontend** and runs on mock data (MSW) that implements the API contracts exactly. The backend implements the same endpoints next, module by module.
 
 > This is an **independent project with its own git repository**. The backend (`../backend`, NestJS) is another, separate project. The two never import each other's code; they talk only over HTTP (REST under `/api/v1`, Socket.IO for real-time). The API types live in `src/types/contracts/` and are kept identical to `backend/src/common/contracts/`. The MSW mocks implement exactly those contracts. Read `CLAUDE.md` for the working rules.
 
@@ -30,19 +30,30 @@ pnpm dev                              # http://localhost:5173
 
 Sign in with one of the **three demo accounts** (one per portal); the password is **`Password@123`**. The login page has one-click demo buttons outside production.
 
-| Email                     | Role          | Lands on | What you can do                                                             |
-| ------------------------- | ------------- | -------- | --------------------------------------------------------------------------- |
-| `superadmin@workhub.test` | SUPER_ADMIN   | `/admin` | register companies, switch modules on/off, see who paid, mark invoices paid |
-| `admin@acme.test`         | COMPANY_ADMIN | `/app`   | dashboard stats, add/edit users, company attendance, profile + password     |
-| `employee@acme.test`      | EMPLOYEE      | `/me`    | check in/out, own attendance history, profile + password                    |
+| Email                     | Role          | Lands on | What you can do                                                              |
+| ------------------------- | ------------- | -------- | ---------------------------------------------------------------------------- |
+| `superadmin@workhub.test` | SUPER_ADMIN   | `/admin` | companies, module catalog + prices + suite, approve module requests, billing |
+| `admin@acme.test`         | COMPANY_ADMIN | `/app`   | every module (Acme is on the Complete Suite), settings, modules & plan       |
+| `employee@acme.test`      | EMPLOYEE      | `/me`    | check in/out, tasks, leave, payslips (PDF), chat, documents, progress report |
 
 Everything else in the seed (Beta, Gamma and Delta companies, other Acme staff) is data only and cannot sign in. Users you create in the UI can sign in with the password you set: register a company in `/admin` and sign in as its admin, or add a user in `/app/team` and sign in as them.
 
 ### The complete flow
 
-1. **Super Admin (`/admin`)** registers a company together with its first admin user and picks its modules. Each module has a monthly price (`MODULE_PRICES` in the contracts) and the bill is the sum. Module dependencies are enforced (Payroll needs Team + Attendance). The company page switches modules on/off and suspends/activates the company; **Billing** shows every invoice (paid / due / overdue) and records payments.
-2. **Company portal (`/app`)**: `POST /auth/login` returns the token, the user, their permissions and their company with its `enabledModules`. The sidebar is built from those, so a company only ever sees its own modules and its own data. The company admin sees dashboard stats (users, present/late/absent today, last 7 working days), manages users (create, edit role/status, deactivate) and sees company-wide attendance.
-3. **Employee portal (`/me`)**: check in / check out, monthly stats and history, and profile + password change (the profile page is shared by all portals).
+1. **Super Admin (`/admin`)**
+   - **Module Catalog:** every module with its monthly price, description and status (draft / on sale / retired), plus the **Complete Suite** price. Adding a module whose screens don't exist yet announces it to companies as "Coming soon"; it can be bought once its code ships (its key becomes a `ModuleKey`).
+   - **Companies:** register a company with its first admin, choose _pay per module_ or _Complete Suite_, switch modules, suspend/activate.
+   - **Module Requests:** companies ask to change modules or plan; approving applies it at once and updates this month's invoice. **Billing** shows paid / due / overdue invoices.
+2. **Company portal (`/app`)** — the sidebar is built from the session's modules and permissions.
+   - **Modules & Plan:** the company sees what it pays, the catalog and the suite offer, and sends a request. After approval the new module appears in the sidebar straight away.
+   - **Team:** add, edit, deactivate and delete users. A disabled or deleted account cannot sign in and its open sessions stop working.
+   - **HR:** employee records (job, salary, CNIC, bank), documents (upload/download, type checked by content), leave approvals, and a **progress report** (attendance + tasks, score and rating) with a PDF.
+   - **Attendance**, **Payroll** (draft → finalized → paid, calculated from attendance, approved leave and late arrivals; PDF payslips; posts a salary voucher when Accounting is on).
+   - **Task Board:** projects and a drag-and-drop board (mouse, touch and keyboard), task details, labels, points, due dates and comments.
+   - **Communication Hub:** announcements (admins post), group channels and direct messages.
+   - **Accounting:** dashboard (cash flow, income vs expense, net profit, expense breakdown, financial position), chart of accounts, customers and suppliers with PDF statements, banks, double-entry vouchers (reversal instead of edits), Excel/CSV statement import, ledger, trial balance, P&L, balance sheet and receivables/payables ageing (PDF).
+   - **Settings:** company profile (letterhead for every PDF), logo, brand colour, office time, grace period, leave quota and late-deduction rule.
+3. **Employee portal (`/me`)**: check in/out, own tasks on the board, leave balance and requests, payslips (PDF), chat, own documents, own progress report (PDF), profile + password.
 
 Mock data is kept in `localStorage` (`workhub.mock.db`), so what you create survives a reload. Reset it with `POST /api/dev/reset-db` or by clearing that key.
 
@@ -233,6 +244,8 @@ Layouts use logical properties throughout (`ps-*`, `ms-*`, `start-*`, `border-s`
 - **Expire your token:** `POST /api/dev/expire-token`, to exercise refresh-and-retry.
 - **Login:** a wrong password returns 401, invalid input returns 422 with `fields`, and `error500@workhub.test` returns 500.
 
+Uploaded files are kept in IndexedDB (`workhub.mock.files`); their metadata is in the mock db.
+
 MSW can't set httpOnly cookies, so the mock layer simulates the refresh cookie in `sessionStorage` (`workhub.mock.refreshSession`, which holds a user ID, not a token). App code never reads it.
 
 ---
@@ -315,9 +328,10 @@ A **brand-new module key** additionally needs `MODULE_KEYS` / `SELLABLE_MODULE_K
 
 ## Roadmap / TODO (next phases)
 
-- Build the business modules (Team, HR, Attendance, Payroll, Tasks, Comms, Accounting) as pages registered in `routes/routes.ts`.
-- Backend: implement the same endpoints (`types/contracts/api.ts`) module by module, then switch each one off mocks.
-- Super Admin: audit log viewer, editable module prices, payment reminders.
+- Backend: implement the endpoints in `types/contracts/api.ts` module by module (auth → platform → team/HR/attendance → payroll → tasks/comms → accounting), then switch each module off mocks.
+- Socket.IO for chat and task updates (the pages poll until then).
+- Super Admin: audit log viewer, payment reminders, invoices as PDF.
+- Accounting: sales/purchase invoices, inventory (the "Coming soon" catalog entry), tax reports.
 - Tenant resolution for `VITE_TENANT_MODE=subdomain|path` (currently the tenant comes from the session).
 - Real-time (`VITE_SOCKET_URL`) notifications (toasts via `notify` in `components/common/Toast.tsx`).
 - Sentry transport for `logger` (wire `VITE_SENTRY_DSN`).

@@ -9,7 +9,18 @@
  * Adding a page: create it in `pages/<portal>/…`, then add one entry to the right list below.
  */
 import {
+  BookOpen,
+  Boxes,
   Briefcase,
+  FileSpreadsheet,
+  FileText,
+  FolderTree,
+  Inbox,
+  Landmark,
+  ReceiptText,
+  TrendingUp,
+  Truck,
+  UserCheck,
   Building2,
   Calculator,
   CalendarCheck,
@@ -27,10 +38,10 @@ import {
 import { PERMISSIONS as P } from '@/constants/permissions';
 import type { LazyPage, PortalDefinition, RouteManifest } from '@/types/routes';
 
-// Module pages are placeholders until each module is built (see the roadmap in CLAUDE.md).
-const placeholder: LazyPage = () => import('@/components/common/PlaceholderPage');
-// "My profile" is the same page in every portal.
+// Pages shared by several portals.
 const profile: LazyPage = () => import('@/pages/common/ProfilePage');
+const taskBoard: LazyPage = () => import('@/pages/common/tasks/TaskBoardPage');
+const chat: LazyPage = () => import('@/pages/common/comms/ChatPage');
 
 /* -------------------------------------------------------------------------------------------- */
 /* Public pages (no login needed). Signed-in users are redirected away from the auth pages.      */
@@ -93,6 +104,20 @@ export const ADMIN_ROUTES: RouteManifest[] = [
     lazy: () => import('@/pages/admin/companies/CompanyDetailPage'),
   },
   {
+    path: 'catalog',
+    portal: 'admin',
+    permission: P.platform.readCompanies,
+    lazy: () => import('@/pages/admin/catalog/CatalogPage'),
+    nav: { label: 'nav.catalog', icon: Boxes, order: 15, primary: true },
+  },
+  {
+    path: 'requests',
+    portal: 'admin',
+    permission: P.platform.readCompanies,
+    lazy: () => import('@/pages/admin/requests/ModuleRequestsPage'),
+    nav: { label: 'nav.requests', icon: Inbox, order: 16 },
+  },
+  {
     path: 'billing',
     portal: 'admin',
     permission: P.platform.readBilling,
@@ -131,8 +156,25 @@ export const COMPANY_ROUTES: RouteManifest[] = [
     portal: 'app',
     module: 'hr',
     permission: P.hr.read,
-    lazy: placeholder,
+    lazy: () => import('@/pages/company/hr/EmployeesPage'),
     nav: { label: 'nav.hr', icon: Briefcase, order: 20 },
+    children: [
+      {
+        path: 'leave',
+        portal: 'app',
+        module: 'hr',
+        permission: P.hr.read,
+        lazy: () => import('@/pages/company/hr/LeaveRequestsPage'),
+        nav: { label: 'nav.leaveRequests', icon: UserCheck, order: 1 },
+      },
+      {
+        path: ':id',
+        portal: 'app',
+        module: 'hr',
+        permission: P.hr.read,
+        lazy: () => import('@/pages/company/hr/EmployeeDetailPage'),
+      },
+    ],
   },
   {
     path: 'attendance',
@@ -147,15 +189,24 @@ export const COMPANY_ROUTES: RouteManifest[] = [
     portal: 'app',
     module: 'payroll',
     permission: P.payroll.read,
-    lazy: placeholder,
+    lazy: () => import('@/pages/company/payroll/PayrollPage'),
     nav: { label: 'nav.payroll', icon: Wallet, order: 40 },
+    children: [
+      {
+        path: ':id',
+        portal: 'app',
+        module: 'payroll',
+        permission: P.payroll.read,
+        lazy: () => import('@/pages/company/payroll/PayrollRunPage'),
+      },
+    ],
   },
   {
     path: 'tasks',
     portal: 'app',
     module: 'tasks',
     permission: P.tasks.read,
-    lazy: placeholder,
+    lazy: taskBoard,
     nav: { label: 'nav.tasks', icon: SquareKanban, order: 50, primary: true },
   },
   {
@@ -163,7 +214,7 @@ export const COMPANY_ROUTES: RouteManifest[] = [
     portal: 'app',
     module: 'comms',
     permission: P.comms.read,
-    lazy: placeholder,
+    lazy: chat,
     nav: { label: 'nav.comms', icon: MessagesSquare, order: 60 },
   },
   {
@@ -171,8 +222,66 @@ export const COMPANY_ROUTES: RouteManifest[] = [
     portal: 'app',
     module: 'accounting',
     permission: P.accounting.read,
-    lazy: placeholder,
+    lazy: () => import('@/pages/company/accounting/AccountingDashboardPage'),
     nav: { label: 'nav.accounting', icon: Calculator, order: 70 },
+    children: [
+      {
+        path: 'accounts',
+        portal: 'app',
+        module: 'accounting',
+        permission: P.accounting.read,
+        lazy: () => import('@/pages/company/accounting/ChartOfAccountsPage'),
+        nav: { label: 'nav.accounts', icon: FolderTree, order: 1 },
+      },
+      {
+        path: 'customers',
+        portal: 'app',
+        module: 'accounting',
+        permission: P.accounting.read,
+        lazy: () => import('@/pages/company/accounting/CustomersPage'),
+        nav: { label: 'nav.customers', icon: Users, order: 2 },
+      },
+      {
+        path: 'suppliers',
+        portal: 'app',
+        module: 'accounting',
+        permission: P.accounting.read,
+        lazy: () => import('@/pages/company/accounting/SuppliersPage'),
+        nav: { label: 'nav.suppliers', icon: Truck, order: 3 },
+      },
+      {
+        path: 'banks',
+        portal: 'app',
+        module: 'accounting',
+        permission: P.accounting.read,
+        lazy: () => import('@/pages/company/accounting/BanksPage'),
+        nav: { label: 'nav.banks', icon: Landmark, order: 4 },
+      },
+      {
+        path: 'vouchers',
+        portal: 'app',
+        module: 'accounting',
+        permission: P.accounting.read,
+        lazy: () => import('@/pages/company/accounting/VouchersPage'),
+        nav: { label: 'nav.vouchers', icon: ReceiptText, order: 5 },
+      },
+      {
+        path: 'import',
+        portal: 'app',
+        module: 'accounting',
+        permission: P.accounting.write,
+        lazy: () => import('@/pages/company/accounting/ImportPage'),
+        nav: { label: 'nav.importVouchers', icon: FileSpreadsheet, order: 6 },
+      },
+      {
+        path: 'reports',
+        portal: 'app',
+        module: 'accounting',
+        permission: P.accounting.read,
+        lazy: () => import('@/pages/company/accounting/ReportsPage'),
+        nav: { label: 'nav.reports', icon: BookOpen, order: 7 },
+      },
+    ],
   },
   {
     path: 'profile',
@@ -186,8 +295,15 @@ export const COMPANY_ROUTES: RouteManifest[] = [
     portal: 'app',
     roles: ['COMPANY_ADMIN'],
     permission: P.core.companySettings,
-    lazy: placeholder,
+    lazy: () => import('@/pages/company/settings/SettingsPage'),
     nav: { label: 'nav.settings', icon: Settings, order: 1000 },
+  },
+  {
+    path: 'modules',
+    portal: 'app',
+    roles: ['COMPANY_ADMIN'],
+    lazy: () => import('@/pages/company/modules/ModulesPage'),
+    nav: { label: 'nav.modules', icon: Boxes, order: 950 },
   },
 ];
 
@@ -215,7 +331,7 @@ export const EMPLOYEE_ROUTES: RouteManifest[] = [
     portal: 'me',
     module: 'tasks',
     permission: P.tasks.read,
-    lazy: placeholder,
+    lazy: taskBoard,
     nav: { label: 'nav.tasks', icon: SquareKanban, order: 20, primary: true },
   },
   {
@@ -223,7 +339,7 @@ export const EMPLOYEE_ROUTES: RouteManifest[] = [
     portal: 'me',
     module: 'hr',
     permission: P.hr.requestLeave,
-    lazy: placeholder,
+    lazy: () => import('@/pages/employee/LeavePage'),
     nav: { label: 'nav.leave', icon: CalendarDays, order: 25 },
   },
   {
@@ -231,7 +347,7 @@ export const EMPLOYEE_ROUTES: RouteManifest[] = [
     portal: 'me',
     module: 'payroll',
     permission: P.payroll.self,
-    lazy: placeholder,
+    lazy: () => import('@/pages/employee/PayslipsPage'),
     nav: { label: 'nav.payslips', icon: Wallet, order: 30 },
   },
   {
@@ -239,8 +355,24 @@ export const EMPLOYEE_ROUTES: RouteManifest[] = [
     portal: 'me',
     module: 'comms',
     permission: P.comms.read,
-    lazy: placeholder,
+    lazy: chat,
     nav: { label: 'nav.chat', icon: MessagesSquare, order: 35 },
+  },
+  {
+    path: 'documents',
+    portal: 'me',
+    module: 'hr',
+    permission: P.core.profile,
+    lazy: () => import('@/pages/employee/DocumentsPage'),
+    nav: { label: 'nav.documents', icon: FileText, order: 37 },
+  },
+  {
+    path: 'report',
+    portal: 'me',
+    module: 'hr',
+    permission: P.core.profile,
+    lazy: () => import('@/pages/employee/ReportPage'),
+    nav: { label: 'nav.report', icon: TrendingUp, order: 38 },
   },
   {
     path: 'profile',

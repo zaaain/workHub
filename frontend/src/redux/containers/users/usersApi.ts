@@ -10,7 +10,7 @@ export const usersApi = baseApi.injectEndpoints({
     }),
     createUser: build.mutation<ApiResponse<'POST /users'>, ApiBody<'POST /users'>>({
       query: (body) => ({ url: '/users', method: 'POST', body }),
-      invalidatesTags: ['User', 'Dashboard', 'Attendance'],
+      invalidatesTags: ['User', 'Dashboard', 'Attendance', 'Directory', 'Employee'],
     }),
     updateUser: build.mutation<
       ApiResponse<'PATCH /users/:id'>,
@@ -23,7 +23,22 @@ export const usersApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ['User', 'Dashboard', 'Attendance'],
     }),
+    deleteUser: build.mutation<void, string>({
+      query: (id) => ({ url: `/users/${encodeURIComponent(id)}`, method: 'DELETE' }),
+      invalidatesTags: ['User', 'Dashboard', 'Attendance', 'Directory', 'Employee', 'Task'],
+    }),
+    /** Colleagues for pickers (chat, assignees). Any company user may read it. */
+    getDirectory: build.query<ApiResponse<'GET /directory'>, void>({
+      query: () => '/directory',
+      providesTags: ['Directory'],
+    }),
   }),
 });
 
-export const { useGetUsersQuery, useCreateUserMutation, useUpdateUserMutation } = usersApi;
+export const {
+  useGetUsersQuery,
+  useCreateUserMutation,
+  useUpdateUserMutation,
+  useDeleteUserMutation,
+  useGetDirectoryQuery,
+} = usersApi;

@@ -1,6 +1,5 @@
 import {
   ATTENDANCE_STATUSES,
-  monthlyFee,
   type AdminCompanyDetailDto,
   type AdminCompanyDto,
   type AttendanceRecordDto,
@@ -13,6 +12,7 @@ import {
 } from '@/types/contracts';
 import { minutesBetween, todayISO } from '@/utils/date';
 
+import { companyFee } from './catalog';
 import { ROLE_PERMISSIONS } from './permissions';
 import { backfillAttendance, createSeed, DB_VERSION } from './seed';
 
@@ -20,7 +20,7 @@ import type { MockAttendance, MockCompany, MockDb, MockInvoice, MockUser } from 
 
 export { ROLE_PERMISSIONS } from './permissions';
 export { DEMO_ACCOUNTS, MOCK_PASSWORD } from './seed';
-export type { MockAttendance, MockCompany, MockInvoice, MockUser } from './types';
+export type * from './types';
 
 /* ------------------------------------------------------------------------------------------ */
 /* Storage: the mock "database" lives in memory and, in the browser, in localStorage so data   */
@@ -88,6 +88,20 @@ export function findUserById(id: string): MockUser | undefined {
 
 export function findCompany(id: string | undefined): MockCompany | undefined {
   return id ? state.companies.find((c) => c.id === id) : undefined;
+}
+
+/** Users of a company that have not been deleted. */
+export function companyUsers(companyId: string): MockUser[] {
+  return state.users.filter((u) => u.companyId === companyId && !u.deletedAt);
+}
+
+/** A (not deleted) user of the given company, or undefined (tenant isolation). */
+export function companyUser(companyId: string, userId: string): MockUser | undefined {
+  return companyUsers(companyId).find((u) => u.id === userId);
+}
+
+export function userName(id: string | null | undefined): string {
+  return (id ? state.users.find((u) => u.id === id)?.name : undefined) ?? '—';
 }
 
 /* ------------------------------------------------------------------------------------------ */
@@ -241,16 +255,21 @@ export function toAdminCompanyDto(company: MockCompany): AdminCompanyDto {
     name: company.name,
     slug: company.slug,
     status: company.status,
-    users: state.users.filter((u) => u.companyId === company.id && u.status === 'active').length,
+    plan: company.plan,
+    users: state.users.filter(
+      (u) => u.companyId === company.id && u.status === 'active' && !u.deletedAt,
+    ).length,
     enabledModules: company.enabledModules,
-    monthlyFee: monthlyFee(company.enabledModules),
+    monthlyFee: companyFee(state, company),
     billingStatus: billingStatus(company.id),
     createdAt: company.createdAt,
   };
 }
 
 export function toAdminCompanyDetailDto(company: MockCompany): AdminCompanyDetailDto {
-  const admin = state.users.find((u) => u.companyId === company.id && u.role === 'COMPANY_ADMIN');
+  const admin = state.users.find(
+    (u) => u.companyId === company.id && u.role === 'COMPANY_ADMIN' && !u.deletedAt,
+  );
   return {
     ...toAdminCompanyDto(company),
     branding: company.branding,

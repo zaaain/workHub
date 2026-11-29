@@ -9,7 +9,21 @@ import {
   todayISO,
 } from '@/utils/date';
 
-import type { MockAttendance, MockCompany, MockDb, MockInvoice, MockUser } from './types';
+import { defaultCatalog, feeFor } from './catalog';
+import { seedAccounting } from './seedAccounting';
+import { seedComms } from './seedComms';
+import { seedHr } from './seedHr';
+import { seedPayroll } from './seedPayroll';
+import { seedTasks } from './seedTasks';
+
+import type {
+  MockAttendance,
+  MockCompany,
+  MockCompanySettings,
+  MockDb,
+  MockInvoice,
+  MockUser,
+} from './types';
 
 /** The password of the three demo accounts. */
 export const MOCK_PASSWORD = 'Password@123';
@@ -22,10 +36,10 @@ export const DEMO_ACCOUNTS = [
 ] as const;
 
 /** Bump when the seed shape changes so stored mock data is rebuilt. */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
-/** How many past days of attendance the seed generates. */
-const HISTORY_DAYS = 45;
+/** How many past days of attendance the seed generates (always covers last month for payroll). */
+const HISTORY_DAYS = 70;
 
 function logo(letter: string, color: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="${color}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" font-weight="700" fill="#fff">${letter}</text></svg>`;
@@ -49,22 +63,40 @@ function at(date: string, hours: number, minutes: number): string {
   return d.toISOString();
 }
 
+/** Default policies for a new company. */
+export function defaultSettings(): MockCompanySettings {
+  return {
+    slogan: '',
+    ntn: '',
+    taxNumber: '',
+    address: '',
+    phone: '',
+    email: '',
+    website: '',
+    workStart: '09:00',
+    graceMinutes: 15,
+    leavePolicy: { annual: 14, sick: 8, casual: 10 },
+    latesPerDeduction: 3,
+  };
+}
+
 /**
  * One generated attendance day for a user. Past days are complete; today only has a check-in.
- * Returns null on weekends.
+ * Returns null on weekends. Days covered by approved leave are `leave`.
  */
 export function generateAttendance(
   user: MockUser,
   date: string,
   today: string,
+  onLeave = false,
 ): MockAttendance | null {
   if (isWeekend(date) || !user.companyId) return null;
   const r = roll(`${user.id}:${date}`);
   const id = `att_${user.id}_${date}`;
   const base = { id, userId: user.id, companyId: user.companyId, date };
-  if (r < 5) return { ...base, status: 'absent', checkIn: null, checkOut: null };
-  if (r < 9) return { ...base, status: 'leave', checkIn: null, checkOut: null };
-  const late = r < 27;
+  if (onLeave) return { ...base, status: 'leave', checkIn: null, checkOut: null };
+  if (r < 4) return { ...base, status: 'absent', checkIn: null, checkOut: null };
+  const late = r < 22;
   const inMin = late ? 20 + (r % 55) : (r % 25) - 15; // minutes after 09:00
   const checkIn = at(date, 9, inMin);
   const worked = 8 * 60 + (r % 90);
@@ -79,6 +111,7 @@ export function tracksAttendance(user: MockUser, companies: readonly MockCompany
     company &&
     company.status !== 'suspended' &&
     user.status === 'active' &&
+    !user.deletedAt &&
     isModuleActive('attendance', company.enabledModules),
   );
 }
@@ -88,12 +121,13 @@ export function makeInvoice(
   company: MockCompany,
   period: string,
   paidAt: string | null,
+  amount: number = monthlyFee(company.enabledModules),
 ): MockInvoice {
   return {
     id: `inv_${company.id}_${period}`,
     companyId: company.id,
     period,
-    amount: monthlyFee(company.enabledModules),
+    amount,
     modules: [...company.enabledModules],
     dueDate: `${addMonths(period, 1)}-10`,
     paidAt,
@@ -142,14 +176,27 @@ export function createSeed(today: string = todayISO()): MockDb {
       name: 'Acme Corporation',
       slug: 'acme',
       status: 'active',
+      plan: 'suite',
       branding: brandingFor('Acme', '#0284c7'),
       enabledModules: ALL,
+      settings: {
+        ...defaultSettings(),
+        slogan: 'Customer care that never sleeps',
+        ntn: '4210987-6',
+        taxNumber: 'STRN-3277876154321',
+        address: 'Plot 12, Shahrah-e-Faisal, Karachi',
+        phone: '+92 21 3456 7890',
+        email: 'accounts@acme.test',
+        website: 'https://acme.test',
+      },
       createdAt: ago(260),
     },
     {
       id: 'cmp_beta',
       name: 'Beta Logistics',
       slug: 'beta',
+      plan: 'modular',
+      settings: defaultSettings(),
       status: 'trial',
       branding: brandingFor('Beta', '#7c3aed'),
       // Payroll is switched on but Attendance is not, so Payroll stays locked (dependency rule).
@@ -160,6 +207,8 @@ export function createSeed(today: string = todayISO()): MockDb {
       id: 'cmp_gamma',
       name: 'Gamma Call Center',
       slug: 'gamma',
+      plan: 'modular',
+      settings: defaultSettings(),
       status: 'active',
       branding: brandingFor('Gamma', '#059669'),
       enabledModules: ['core', 'team', 'hr', 'attendance', 'comms'],
@@ -169,6 +218,8 @@ export function createSeed(today: string = todayISO()): MockDb {
       id: 'cmp_delta',
       name: 'Delta Retail',
       slug: 'delta',
+      plan: 'modular',
+      settings: defaultSettings(),
       status: 'suspended',
       branding: brandingFor('Delta', '#dc2626'),
       enabledModules: ['core', 'team', 'accounting'],
@@ -281,11 +332,15 @@ export function createSeed(today: string = todayISO()): MockDb {
     return found;
   };
   const invoices: MockInvoice[] = [];
+  const now = `${today}T08:00:00.000Z`;
+  const catalog = defaultCatalog(now);
+  const suite = { name: 'WorkHub Complete Suite', price: 39000 };
   for (let m = -3; m <= 0; m++) {
     const period = addMonths(thisMonth, m);
-    // Acme pays on time, including this month.
+    // Acme is on the complete suite and pays on time, including this month.
+    const acme = byId('cmp_acme');
     invoices.push(
-      makeInvoice(byId('cmp_acme'), period, paid(addMonths(period, 1 + (m === 0 ? -1 : 0)))),
+      makeInvoice(acme, period, paid(addMonths(period, 1 + (m === 0 ? -1 : 0))), suite.price),
     );
     // Gamma is one month behind: last month is overdue, this month is due.
     invoices.push(
@@ -306,8 +361,49 @@ export function createSeed(today: string = todayISO()): MockDb {
     users,
     invoices,
     attendance: [],
+    catalog,
+    suite,
+    moduleRequests: [
+      {
+        id: 'mreq_gamma_1',
+        companyId: 'cmp_gamma',
+        requestedBy: 'usr_gamma_admin',
+        plan: 'modular',
+        modules: ['core', 'team', 'hr', 'attendance', 'comms', 'tasks', 'payroll'],
+        note: 'We want to run payroll and track tasks from next month.',
+        status: 'pending',
+        decisionNote: null,
+        createdAt: `${ago(2)}T11:30:00.000Z`,
+        decidedAt: null,
+      },
+    ],
+    employees: [],
+    leaves: [],
+    documents: [],
+    payrollRuns: [],
+    projects: [],
+    tasks: [],
+    comments: [],
+    channels: [],
+    messages: [],
+    reads: {},
+    accounts: [],
+    parties: [],
+    banks: [],
+    vouchers: [],
   };
+  // Order matters: leave before attendance (leave days), attendance before payroll.
+  seedHr(db, today);
   backfillAttendance(db, today);
+  seedPayroll(db, today);
+  seedTasks(db, today);
+  seedComms(db, today);
+  seedAccounting(db, today);
+  // Keep invoices in line with the catalog prices.
+  for (const inv of db.invoices) {
+    const c = byId(inv.companyId);
+    if (c.plan === 'modular') inv.amount = feeFor(db, 'modular', inv.modules);
+  }
   return db;
 }
 
@@ -319,12 +415,14 @@ export function backfillAttendance(db: MockDb, today: string = todayISO()): void
   if (db.seededOn >= today) return;
   const days = eachDay(addDays(db.seededOn, 1), today);
   const existing = new Set(db.attendance.map((a) => `${a.userId}:${a.date}`));
+  const approved = db.leaves.filter((l) => l.status === 'approved');
   for (const u of db.users) {
     if (!tracksAttendance(u, db.companies)) continue;
     for (const date of days) {
       if (date < u.createdAt || existing.has(`${u.id}:${date}`)) continue;
       if (date === today && u.password !== null) continue; // users who can sign in check in themselves
-      const record = generateAttendance(u, date, today);
+      const onLeave = approved.some((l) => l.userId === u.id && l.from <= date && date <= l.to);
+      const record = generateAttendance(u, date, today, onLeave);
       if (record) db.attendance.push(record);
     }
   }

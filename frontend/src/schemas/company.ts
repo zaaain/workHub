@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
-import { invalidModuleSelection, SELLABLE_MODULE_KEYS, type ModuleKey } from '@/types/contracts';
+import {
+  BILLING_PLANS,
+  invalidModuleSelection,
+  SELLABLE_MODULE_KEYS,
+  type ModuleKey,
+} from '@/types/contracts';
 
 import { emailField, strongPassword } from './auth';
 import { nameField } from './common';
@@ -22,6 +27,7 @@ export const registerCompanySchema = z.object({
     .regex(/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/, 'validation.slugFormat'),
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'validation.colorFormat'),
   status: z.enum(['trial', 'active']),
+  plan: z.enum(BILLING_PLANS),
   enabledModules: moduleSelection,
   admin: z.object({
     name: nameField,
@@ -31,7 +37,10 @@ export const registerCompanySchema = z.object({
 });
 export type RegisterCompanyValues = z.infer<typeof registerCompanySchema>;
 
-export const companyModulesSchema = z.object({ enabledModules: moduleSelection });
+export const companyModulesSchema = z.object({
+  plan: z.enum(BILLING_PLANS),
+  enabledModules: moduleSelection,
+});
 export type CompanyModulesValues = z.infer<typeof companyModulesSchema>;
 
 /** `Acme Call Centre` → `acme-call-centre`. */

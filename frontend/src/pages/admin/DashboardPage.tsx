@@ -1,4 +1,4 @@
-import { AlertTriangle, Building2, Users, Wallet } from 'lucide-react';
+import { AlertTriangle, Building2, Inbox, Users, Wallet } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -74,6 +74,20 @@ export default function AdminDashboardPage() {
               hint={t('admin.dashboard.usersHint')}
             />
           </div>
+
+          {data && data.pendingRequests > 0 && (
+            <Link
+              to="/admin/requests"
+              data-testid="pending-requests"
+              className="flex items-center justify-between gap-3 rounded-xl border border-warning bg-warning/10 p-4 text-sm transition-colors outline-none hover:bg-warning/20 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <Inbox className="size-4" aria-hidden />
+                {t('admin.dashboard.pendingBanner', { count: data.pendingRequests })}
+              </span>
+              <span className="text-primary">{t('common.open')} →</span>
+            </Link>
+          )}
 
           <div className="grid gap-4 lg:grid-cols-5">
             <Card className="lg:col-span-3">

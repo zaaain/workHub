@@ -2,10 +2,15 @@ import { http, HttpResponse } from 'msw';
 
 import { expireAccessTokens, resetDb } from '@/mocks/db';
 
+import { accountingHandlers } from './accounting';
 import { adminHandlers } from './admin';
 import { authHandlers } from './auth';
+import { commsHandlers } from './comms';
 import { companyHandlers } from './company';
 import { employeeHandlers } from './employee';
+import { hrHandlers } from './hr';
+import { payrollHandlers } from './payroll';
+import { taskHandlers } from './tasks';
 import { apiUrl, guard, simulated, withMock } from './utils';
 
 export { errorResponse } from './utils';
@@ -51,5 +56,10 @@ export const handlers = [
   ...adminHandlers,
   ...companyHandlers,
   ...employeeHandlers,
+  ...hrHandlers,
+  ...payrollHandlers,
+  ...taskHandlers,
+  ...commsHandlers,
+  ...accountingHandlers,
   ...devHandlers,
 ];

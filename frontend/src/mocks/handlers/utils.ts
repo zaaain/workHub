@@ -182,3 +182,61 @@ export function guard(request: Request, access: Access = {}): Granted | Denied {
   }
   return { user, company };
 }
+
+/** Query parameter as an ISO date, or the fallback (`YYYY-MM-DD` only). */
+export function dateParam(request: Request, name: string, fallback: string): string | null {
+  const value = new URL(request.url).searchParams.get(name);
+  if (value === null || value === '') return fallback;
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
+interface UploadRules {
+  maxBytes: number;
+  /** Accepted MIME types (the sniffed type must match too). */
+  types: readonly string[];
+}
+
+/**
+ * Read and check a multipart upload (`file` field). The browser-declared type is not trusted:
+ * the first bytes must match an accepted type, and the name is reduced to safe characters.
+ */
+export async function readUpload(
+  request: Request,
+  rules: UploadRules,
+  sniff: (blob: Blob) => Promise<string | null>,
+): Promise<{ file: File; fields: FormData; name: string; error?: never } | { error: Response }> {
+  const fields = await request.formData().catch(() => null);
+  const entry = fields?.get('file');
+  // Duck-typed: in tests the File class of the environment and of fetch can differ.
+  const file = entry && typeof entry !== 'string' ? entry : null;
+  if (!fields || !file) {
+    return {
+      error: errorResponse(422, 'FILE_INVALID', 'Attach a file.', { file: 'Attach a file.' }),
+    };
+  }
+  if (file.size === 0 || file.size > rules.maxBytes) {
+    const mb = (rules.maxBytes / 1024 / 1024).toFixed(rules.maxBytes < 1024 * 1024 ? 1 : 0);
+    return {
+      error: errorResponse(422, 'FILE_INVALID', `The file must be under ${mb} MB.`, {
+        file: `The file must be under ${mb} MB.`,
+      }),
+    };
+  }
+  const sniffed = await sniff(file);
+  const declaredOk = rules.types.includes(file.type);
+  const zipOk = sniffed === 'application/zip' && file.type.includes('openxmlformats');
+  if (!declaredOk || !sniffed || (sniffed !== file.type && !zipOk)) {
+    return {
+      error: errorResponse(422, 'FILE_INVALID', 'This file type is not allowed.', {
+        file: 'This file type is not allowed.',
+      }),
+    };
+  }
+  const name =
+    file.name
+      // eslint-disable-next-line no-control-regex -- strip control characters from file names
+      .replace(/[/\\?%*:|"<>\u0000-\u001f]/g, '_')
+      .replace(/^\.+/, '')
+      .slice(0, 120) || 'file';
+  return { file, fields, name };
+}

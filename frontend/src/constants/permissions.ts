@@ -28,6 +28,8 @@ export const PERMISSIONS = {
     write: 'hr:write',
     requestLeave: 'leave:request',
     approveLeave: 'leave:approve',
+    readDocuments: 'documents:read',
+    writeDocuments: 'documents:write',
   },
   attendance: {
     read: 'attendance:read',

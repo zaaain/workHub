@@ -1,14 +1,51 @@
 import { http, HttpResponse } from 'msw';
 
-import { db, save, toAttendanceDto, type MockAttendance } from '@/mocks/db';
-import { isModuleActive, type ApiResponse } from '@/types/contracts';
-import { minutesBetween, monthOf, todayISO } from '@/utils/date';
+import { db, save, toAttendanceDto, type MockAttendance, type MockCompany } from '@/mocks/db';
+import { leaveBalances } from '@/mocks/db/hr';
+import { toPayslipDto } from '@/mocks/db/payroll';
+import { isModuleActive, type ApiResponse, type EmployeeDashboardDto } from '@/types/contracts';
+import { addDays, minutesBetween, monthOf, todayISO } from '@/utils/date';
 
 import { lastWorkingDays } from './company';
 import { apiUrl, errorResponse, guard, withMock } from './utils';
 
-/** Checking in after 09:15 (local time) counts as late. */
-const LATE_AFTER_MINUTES = 9 * 60 + 15;
+/** Minutes after midnight after which a check-in is late: office start + grace (settings). */
+export function lateAfter(company: MockCompany): number {
+  const [h = 9, m = 0] = company.settings.workStart.split(':').map(Number);
+  return h * 60 + m + company.settings.graceMinutes;
+}
+
+function myWidgets(company: MockCompany, userId: string): Partial<EmployeeDashboardDto> {
+  const state = db();
+  const today = todayISO();
+  const out: Partial<EmployeeDashboardDto> = {};
+  if (isModuleActive('tasks', company.enabledModules)) {
+    const mine = state.tasks.filter((t) => t.companyId === company.id && t.assigneeId === userId);
+    const open = mine.filter((t) => t.status !== 'done');
+    out.tasks = {
+      open: open.length,
+      dueThisWeek: open.filter((t) => t.dueDate && t.dueDate <= addDays(today, 7)).length,
+      done: mine.length - open.length,
+    };
+  }
+  if (isModuleActive('hr', company.enabledModules)) {
+    const annual = leaveBalances(state, company, userId).find((b) => b.type === 'annual');
+    out.leave = {
+      remaining: annual?.remaining ?? 0,
+      pending: state.leaves.filter((l) => l.userId === userId && l.status === 'pending').length,
+    };
+  }
+  if (isModuleActive('payroll', company.enabledModules)) {
+    const run = state.payrollRuns
+      .filter((r) => r.companyId === company.id && r.status !== 'draft')
+      .sort((a, b) => b.period.localeCompare(a.period))
+      .find((r) => r.payslips.some((p) => p.userId === userId));
+    const slip = run?.payslips.find((p) => p.userId === userId);
+    out.latestPayslip =
+      run && slip ? { id: toPayslipDto(run, slip).id, period: run.period, net: slip.net } : null;
+  }
+  return out;
+}
 
 function myRecords(userId: string): MockAttendance[] {
   return db()
@@ -46,6 +83,7 @@ export const employeeHandlers = [
               };
             })
           : [],
+        ...myWidgets(company, user.id),
       } satisfies ApiResponse<'GET /dashboard/me'>);
     }),
   ),
@@ -88,7 +126,7 @@ export const employeeHandlers = [
         date,
         checkIn: now.toISOString(),
         checkOut: null,
-        status: now.getHours() * 60 + now.getMinutes() > LATE_AFTER_MINUTES ? 'late' : 'present',
+        status: now.getHours() * 60 + now.getMinutes() > lateAfter(company) ? 'late' : 'present',
       };
       db().attendance.push(record);
       save();

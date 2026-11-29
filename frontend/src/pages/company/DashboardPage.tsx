@@ -1,4 +1,13 @@
-import { Clock, UserCheck, Users, UserX } from 'lucide-react';
+import {
+  CalendarClock,
+  Clock,
+  Landmark,
+  SquareKanban,
+  UserCheck,
+  Users,
+  UserX,
+  Wallet,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Badge } from '@/components/common/Badge';
@@ -15,12 +24,13 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { QueryError } from '@/components/common/QueryError';
 import { Skeleton } from '@/components/common/Skeleton';
 import { StatCard } from '@/components/common/StatCard';
+import { StatLink } from '@/components/common/StatLink';
 import { useAuth } from '@/hooks/useAuth';
 import { useModuleEnabled, useTenant } from '@/hooks/useTenant';
 import { useGetCompanyDashboardQuery } from '@/redux/containers/dashboard/dashboardApi';
 import { SELLABLE_MODULE_KEYS } from '@/types/contracts';
 import { isWeekend, todayISO } from '@/utils/date';
-import { formatDayShort } from '@/utils/format';
+import { formatDayShort, formatMoney, formatPeriod } from '@/utils/format';
 
 export default function CompanyDashboardPage() {
   const { t } = useTranslation();
@@ -71,6 +81,56 @@ export default function CompanyDashboardPage() {
               hint={attendanceOn ? t('company.dashboard.absentHint') : undefined}
             />
           </div>
+
+          {data && (data.tasks ?? data.leave ?? data.payroll ?? data.accounting) && (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="module-widgets">
+              {data.tasks && (
+                <StatLink
+                  to="/app/tasks"
+                  label={t('company.dashboard.openTasks')}
+                  icon={SquareKanban}
+                  value={data.tasks.open}
+                  tone={data.tasks.overdue > 0 ? 'warning' : 'primary'}
+                  hint={t('company.dashboard.overdueHint', { count: data.tasks.overdue })}
+                />
+              )}
+              {data.leave && (
+                <StatLink
+                  to="/app/hr/leave"
+                  label={t('company.dashboard.pendingLeave')}
+                  icon={CalendarClock}
+                  value={data.leave.pending}
+                  tone={data.leave.pending > 0 ? 'warning' : 'muted'}
+                  hint={t('company.dashboard.onLeaveToday', { count: data.leave.onLeaveToday })}
+                />
+              )}
+              {data.payroll !== undefined && (
+                <StatLink
+                  to="/app/payroll"
+                  label={t('company.dashboard.lastPayroll')}
+                  icon={Wallet}
+                  value={data.payroll ? formatMoney(data.payroll.net) : '—'}
+                  hint={
+                    data.payroll
+                      ? `${formatPeriod(data.payroll.lastPeriod)} · ${t(`status.${data.payroll.status}`)}`
+                      : undefined
+                  }
+                />
+              )}
+              {data.accounting && (
+                <StatLink
+                  to="/app/accounting"
+                  label={t('company.dashboard.cash')}
+                  icon={Landmark}
+                  tone="success"
+                  value={formatMoney(data.accounting.cash)}
+                  hint={t('company.dashboard.receivable', {
+                    amount: formatMoney(data.accounting.debtors),
+                  })}
+                />
+              )}
+            </div>
+          )}
 
           <div className="grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
